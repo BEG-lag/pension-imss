@@ -1,0 +1,512 @@
+import { ARTICLE_167_TABLE, CESANTIA_PERCENT, LEY73 } from './data/ley73.ts';
+import { employerCvRate, LEY97 } from './data/ley97.ts';
+import { bandOf } from './bands.ts';
+import { PensionInputError, collector, int, item, num, oneOf, parseAmount, parseInteger, parsePositive, pct, type Collector } from './common.ts';
+import { addDays, formatISODate, parseISODate, toDayNumber, type CivilDate } from './dates.ts';
+import { LABELS, NOTICES, WORDS } from './messages.ts';
+import { formatPesos, money, moneyToRational } from './money.ts';
+import { Rational, q } from './rational.ts';
+import type { Ley73Input, Ley73Options, Ley73Result, LineItem, Locale } from './types.ts';
+
+export interface Ley73Context {
+  readonly locale: Locale;
+  readonly asOf: CivilDate;
+  readonly retirementDate: CivilDate;
+  readonly retirementAge: { readonly years: number; readonly months: number };
+  /** Weeks at retirement before Modalidad 40. */
+  readonly weeksAtRetirement: number;
+  /** Weeks recognized today. */
+  readonly currentWeeks: number;
+  /** True when more weeks are projected before retirement. */
+  readonly contributing: boolean;
+  readonly uma: Rational;
+  readonly minimumWage: Rational;
+}
+
+const R = (s: string | number): Rational => q(s);
+const DAYS_PER_YEAR = R(365);
+const MONTHS = R(12);
+const HUNDRED = R(100);
+
+const BASIS = {
+  avg: 'LSS 1973 art. 167',
+  cap: 'LSS 1973 art. 33',
+  spouse: 'LSS 1973 art. 164 fr. I',
+  children: 'LSS 1973 art. 164 fr. II',
+  parents: 'LSS 1973 art. 164 fr. III',
+  alone: 'LSS 1973 art. 164 fr. IV',
+  singleParent: 'LSS 1973 art. 164 fr. V',
+  care: 'LSS 1973 art. 166',
+  limit: 'LSS 1973 art. 169',
+  cesantia: 'LSS 1973 art. 171',
+  minimum: 'LSS 1973 art. 168',
+  transitory2001a: 'Decreto DOF 20-12-2001, art. Décimo Cuarto Transitorio, inc. a) (reformado DOF 05-01-2004)',
+  transitory2001b: 'Decreto DOF 20-12-2001, art. Décimo Cuarto Transitorio, inc. b) (reformado DOF 05-01-2004)',
+  aguinaldo: 'LSS 1973 art. 167, último párrafo',
+  m40: 'LSS 1997 art. 218',
+} as const;
+
+const CRITERIA = {
+  cap10: ['2a./J. 85/2010', '2a./J. 164/2019 (10a.) (reg. 2021504)', '2a./J. 14/2021 (11a.) (reg. 2023912)'],
+  capUma: ['Amparo directo 1/2023, Segunda Sala, 19-04-2023 (precedente obligatorio)', 'Amparo en revisión 266/2022, Segunda Sala, 08-02-2023'],
+  capImss: ['IMSS, H. Consejo Técnico, boletín de prensa 064/2020 (06-02-2020)'],
+  factor: ['Contradicción de tesis 78/2017, Segunda Sala, 09-08-2017'],
+} as const;
+
+/** Monthly amount of a daily value under the annual pensions of art. 167: daily x 365 / 12. */
+function monthlyOf(daily: Rational): Rational {
+  return daily.mul(DAYS_PER_YEAR).div(MONTHS);
+}
+
+/**
+ * Years of annual increments for `weeks` recognized weeks (art. 167): one per
+ * full 52 weeks beyond 500; a remainder of 13 to 26 weeks earns half, more
+ * than 26 a full increment.
+ */
+export function incrementYears(weeks: number): Rational {
+  const excess = Math.max(0, weeks - LEY73.minimumWeeks);
+  const full = Math.floor(excess / LEY73.weeksPerIncrement);
+  const rest = excess % LEY73.weeksPerIncrement;
+  let extra = Rational.ZERO;
+  if (rest > LEY73.fullIncrementOverWeeks) extra = Rational.ONE;
+  else if (rest >= LEY73.halfIncrementFromWeeks) extra = Rational.of(1, 2);
+  return R(full).add(extra);
+}
+
+/** Group of the art. 167 table for a salary of `times` the unit (rounded to 2 decimals). */
+export function article167Group(times: Rational): { index: number; from: string } {
+  const t = times.round(2);
+  for (let i = 0; i < ARTICLE_167_TABLE.length; i++) {
+    const upTo = ARTICLE_167_TABLE[i]?.upTo;
+    if (upTo === null || upTo === undefined || t.lte(R(upTo))) {
+      const prev = i === 0 ? null : ARTICLE_167_TABLE[i - 1]?.upTo;
+      return { index: i, from: prev ? R(prev).add(Rational.of(1, 100)).toFixed(2) : '0.00' };
+    }
+  }
+  /* c8 ignore next */
+  throw new Error('unreachable: the last group is open');
+}
+
+/**
+ * Days of conservación de derechos (art. 182 LSS 1973, art. 150 LSS 1997):
+ * a quarter of the weeks expressed in days, never less than 12 months. The
+ * IMSS rounds a fraction below .6 down and otherwise up, and counts 364 days
+ * for the 12-month minimum (procedimiento 9220-003-330).
+ */
+export function conservationDays(weeks: number): number {
+  const quarter = Rational.of(weeks * 7, LEY73.conservationFraction);
+  const whole = Number(quarter.floor());
+  const fraction = quarter.sub(R(whole));
+  const days = fraction.gte(Rational.of(6, 10)) ? whole + 1 : whole;
+  return Math.max(days, 364);
+}
+
+/** Modalidad 40 rate (percent of the registered salary) for a calendar year and band (LSS 1997 arts. 218, 168, 147, 25). */
+export function modalidad40Rate(year: number, band: number): Rational {
+  return [
+    LEY97.retiroPercent,
+    employerCvRate(year, band),
+    LEY97.workerCvPercent,
+    LEY97.ivEmployerPercent,
+    LEY97.ivWorkerPercent,
+    LEY97.pensionerCareEmployerPercent,
+    LEY97.pensionerCareWorkerPercent,
+  ].reduce((acc, p) => acc.add(R(p)), Rational.ZERO);
+}
+
+export function computeLey73(ctx: Ley73Context, input: Ley73Input, options: Ley73Options = {}): Ley73Result {
+  const { locale } = ctx;
+  const W = WORDS[locale];
+  const L = LABELS[locale];
+  const N = NOTICES[locale];
+  const c: Collector = collector(locale);
+  const items: LineItem[] = [];
+  const add = (spec: Parameters<typeof item>[0]): LineItem => {
+    const li = item(spec);
+    items.push(li);
+    return li;
+  };
+  const amount = (li: LineItem): Rational => moneyToRational(li.amount);
+
+  // ---------------------------------------------------------------- options
+  const unit = oneOf(options.unit, ['uma', 'minimum-wage'] as const, 'options.ley73.unit', 'uma');
+  const capTimes = oneOf(options.capTimes, [10, 25] as const, 'options.ley73.capTimes', 10);
+  const ageRounding = oneOf(
+    options.ageRounding,
+    ['completed-years', 'six-month-rule'] as const,
+    'options.ley73.ageRounding',
+    'completed-years',
+  );
+  const elevenOnMinimum = options.elevenPercentOnMinimum ?? true;
+
+  const unitValue = unit === 'uma' ? ctx.uma : ctx.minimumWage;
+  const unitWord = unit === 'uma' ? 'UMA' : W.minimumWage;
+
+  // ---------------------------------------------------------------- salary and weeks
+  const average250 = parsePositive(input.averageDailySalary, 'ley73.averageDailySalary').round(2);
+  let average = average250;
+  let weeks = ctx.weeksAtRetirement;
+  let m40: Ley73Result['modalidad40'] = null;
+  if (input.modalidad40) {
+    const m40Weeks = Number(parseAmount(input.modalidad40.weeks, 'ley73.modalidad40.weeks', Rational.ZERO).floor());
+    if (m40Weeks > 0) {
+      let m40Salary = parsePositive(input.modalidad40.dailySalary, 'ley73.modalidad40.dailySalary').round(2);
+      const sbcCap = ctx.uma.mul(R(LEY97.sbcCapTimes)).round(2);
+      if (m40Salary.gt(sbcCap)) {
+        c.notify('m40-salary-capped', 'warning', N['m40-salary-capped']({ cap: formatPesos(sbcCap) }));
+        m40Salary = sbcCap;
+      }
+      const inAverage = Math.min(m40Weeks, LEY73.averageWeeks);
+      average = m40Salary
+        .mul(R(inAverage))
+        .add(average250.mul(R(LEY73.averageWeeks - inAverage)))
+        .div(R(LEY73.averageWeeks))
+        .round(2);
+      weeks += m40Weeks;
+      const band = bandOf(m40Salary, ctx.minimumWage, ctx.uma);
+      const rate = modalidad40Rate(ctx.asOf.year, band);
+      const monthlyCost = monthlyOf(m40Salary).mul(rate).div(HUNDRED);
+      m40 = { weeks: m40Weeks, dailySalary: money(m40Salary), monthlyCost: money(monthlyCost), ratePercent: rate.toFixed(3) };
+      c.notify(
+        'm40-average',
+        'info',
+        N['m40-average']({
+          weeks: int(m40Weeks),
+          inAverage: int(inAverage),
+          salary: formatPesos(m40Salary),
+          before: formatPesos(average250),
+          average: formatPesos(average),
+        }),
+      );
+      c.notify('m40-requirements', 'info', N['m40-requirements']({ rate: rate.toFixed(3), year: ctx.asOf.year }));
+    }
+  }
+
+  // ---------------------------------------------------------------- age and requirements
+  const age = ctx.retirementAge.years;
+  const ageForTable = ageRounding === 'six-month-rule' && ctx.retirementAge.months >= 6 ? age + 1 : age;
+  const weeksOk = weeks >= LEY73.minimumWeeks;
+  const ageOk = age >= LEY73.cesantiaAge;
+  const kind = !weeksOk || !ageOk ? null : age >= LEY73.vejezAge ? 'vejez' : 'cesantia';
+  const requirements = {
+    ageRequired: LEY73.cesantiaAge,
+    ageAtRetirement: age,
+    weeksRequired: LEY73.minimumWeeks,
+    weeksAtRetirement: weeks,
+    met: kind !== null,
+  };
+
+  // ---------------------------------------------------------------- cap and group
+  const cap = unitValue.mul(R(capTimes)).round(2);
+  const capped = average.gt(cap);
+  const base = capped ? cap : average;
+  if (capped) {
+    c.notify('cap-applied', 'warning', N['cap-applied']({ average: formatPesos(average), cap: formatPesos(cap), times: capTimes, unit: unitWord }));
+  }
+  const times = base.div(unitValue);
+  const groupInfo = article167Group(times);
+  const group = ARTICLE_167_TABLE[groupInfo.index] ?? ARTICLE_167_TABLE[0];
+  /* c8 ignore next */
+  if (!group) throw new Error('unreachable: empty art. 167 table');
+  const basicRate = R(group.basicPercent).div(HUNDRED);
+  const incRate = R(group.incrementPercent).div(HUNDRED);
+  const incYears = incrementYears(weeks);
+  const capCriteria =
+    unit === 'uma'
+      ? [...CRITERIA.cap10, ...CRITERIA.capUma]
+      : [...CRITERIA.cap10];
+  const criteria = capTimes === 25 ? [...CRITERIA.capImss] : capCriteria;
+  c.notify(
+    unit === 'uma' ? 'unit-uma' : 'unit-minimum-wage',
+    'info',
+    N[unit === 'uma' ? 'unit-uma' : 'unit-minimum-wage']({ times: capTimes }),
+  );
+  if (capTimes === 25) c.notify('cap-25', 'warning', N['cap-25']({}));
+
+  const salaryInfo: Ley73Result['salary'] = {
+    average: money(average),
+    cap: money(cap),
+    base: money(base),
+    times: times.toFixed(4),
+    unit,
+    group: { from: groupInfo.from, upTo: group.upTo, basicPercent: group.basicPercent, incrementPercent: group.incrementPercent },
+  };
+
+  if (!weeksOk) c.notify('weeks-short', 'warning', N['weeks-short']({ weeks: int(weeks), required: LEY73.minimumWeeks }));
+  if (!ageOk) c.notify('age-short', 'warning', N['age-short']({ age, required: LEY73.cesantiaAge }));
+
+  // ---------------------------------------------------------------- conservation of rights
+  let conservation: Ley73Result['conservation'] = null;
+  if (input.lastContributionDate !== undefined && input.lastContributionDate !== '') {
+    const baja = parseISODate(input.lastContributionDate);
+    if (!baja) throw new PensionInputError('ley73.lastContributionDate', 'expected a valid date "YYYY-MM-DD"');
+    if (toDayNumber(baja) > toDayNumber(ctx.asOf)) {
+      throw new PensionInputError('ley73.lastContributionDate', 'must not be after the estimate date');
+    }
+    const days = conservationDays(ctx.currentWeeks);
+    const until = addDays(baja, days);
+    const covers = !ctx.contributing && m40 === null ? toDayNumber(ctx.retirementDate) <= toDayNumber(until) : true;
+    conservation = { lastContributionDate: formatISODate(baja), keptUntil: formatISODate(until), days, coversRetirement: covers };
+    if (!ctx.contributing && m40 === null) {
+      c.notify(
+        covers ? 'conservation-ok' : 'conservation-lost',
+        covers ? 'info' : 'warning',
+        N[covers ? 'conservation-ok' : 'conservation-lost']({ until: formatISODate(until), days: int(days), weeks: int(ctx.currentWeeks) }),
+      );
+    }
+  }
+
+  const unmet = (): Ley73Result => {
+    c.notify('ley73-not-entitled', 'warning', N['ley73-not-entitled']({}));
+    return {
+      regime: 'ley73',
+      kind: null,
+      requirements,
+      monthlyPension: null,
+      items,
+      notices: c.notices,
+      salary: salaryInfo,
+      increments: num(incYears),
+      ageForTable,
+      percentOfVejez: 0,
+      conservation,
+      modalidad40: m40,
+    };
+  };
+  if (kind === null) return unmet();
+
+  // ---------------------------------------------------------------- cuantía básica and increments
+  const baseStr = formatPesos(base);
+  const basic = add({
+    id: 'basic',
+    label: L['basic'],
+    kind: 'add',
+    value: monthlyOf(base).mul(basicRate),
+    formula: `${baseStr} × 365 × ${pct(group.basicPercent)} ÷ 12 (${times.toFixed(4)} ${unitWord}: ${W.group} ${group.upTo === null ? `${groupInfo.from} ${W.andAbove}` : `${groupInfo.from} ${W.to} ${group.upTo}`})`,
+    legalBasis: [BASIS.avg, BASIS.cap],
+    criteria,
+  });
+  const excess = Math.max(0, weeks - LEY73.minimumWeeks);
+  const increments = add({
+    id: 'increments',
+    label: L['increments'],
+    kind: 'add',
+    value: monthlyOf(base).mul(incRate).mul(incYears),
+    formula: `(${int(weeks)} - 500) = ${int(excess)} ${W.weeks} = ${Math.floor(excess / 52)} × 52 + ${excess % 52} → ${num(incYears)}; ${baseStr} × 365 × ${num(incYears)} × ${pct(group.incrementPercent)} ÷ 12`,
+    legalBasis: [BASIS.avg],
+  });
+  const pension = amount(basic).add(amount(increments));
+  const pensionStr = formatPesos(pension);
+  add({
+    id: 'pension-base',
+    label: L['pension-base'],
+    kind: 'subtotal',
+    value: pension,
+    formula: `${formatPesos(amount(basic))} + ${formatPesos(amount(increments))}`,
+    legalBasis: [BASIS.avg],
+  });
+
+  // ---------------------------------------------------------------- asignaciones familiares and ayuda asistencial
+  const family = input.family ?? {};
+  const spouse = family.spouse === true;
+  const children = parseInteger(family.children, 'ley73.family.children', 0, 20, 0);
+  const parentsIn = parseInteger(family.dependentParents, 'ley73.family.dependentParents', 0, 2, 0);
+  const parents = spouse || children > 0 ? 0 : parentsIn;
+  if (parentsIn > 0 && parents === 0) c.notify('parents-excluded', 'info', N['parents-excluded']({}));
+  const familyItems: LineItem[] = [];
+  const pctOf = (p: number, count = 1): Rational => R(p).mul(R(count)).div(HUNDRED).mul(pension);
+  if (spouse) {
+    familyItems.push(
+      add({ id: 'spouse', label: L['spouse'], kind: 'add', value: pctOf(LEY73.spousePercent), formula: `15% × ${pensionStr}`, legalBasis: [BASIS.spouse] }),
+    );
+  }
+  if (children > 0) {
+    familyItems.push(
+      add({
+        id: 'children',
+        label: L['children'],
+        kind: 'add',
+        value: pctOf(LEY73.childPercent, children),
+        formula: `10% × ${children} × ${pensionStr}`,
+        legalBasis: [BASIS.children],
+      }),
+    );
+    c.notify('children-age', 'info', N['children-age']({}));
+  }
+  if (parents > 0) {
+    familyItems.push(
+      add({
+        id: 'parents',
+        label: L['parents'],
+        kind: 'add',
+        value: pctOf(LEY73.parentPercent, parents),
+        formula: `10% × ${parents} × ${pensionStr}`,
+        legalBasis: [BASIS.parents],
+      }),
+    );
+  }
+  const alone = !spouse && children === 0 && parents === 0;
+  if (alone || parents === 1) {
+    const p = alone ? LEY73.aloneAssistancePercent : LEY73.singleParentAssistancePercent;
+    familyItems.push(
+      add({
+        id: 'assistance',
+        label: L['assistance'],
+        kind: 'add',
+        value: pctOf(p),
+        formula: `${p}% × ${pensionStr}`,
+        legalBasis: [alone ? BASIS.alone : BASIS.singleParent],
+      }),
+    );
+  }
+  const care = parseAmount(input.careAssistancePercent, 'ley73.careAssistancePercent', Rational.ZERO);
+  if (care.gt(R(LEY73.careAssistanceMaxPercent))) {
+    throw new PensionInputError('ley73.careAssistancePercent', 'must be at most 20');
+  }
+  if (!care.isZero()) {
+    if (alone || parents === 1) {
+      c.notify('care-not-cumulative', 'warning', N['care-not-cumulative']({}));
+    } else {
+      familyItems.push(
+        add({
+          id: 'care-assistance',
+          label: L['care-assistance'],
+          kind: 'add',
+          value: care.div(HUNDRED).mul(pension),
+          formula: `${num(care)}% × ${pensionStr}`,
+          legalBasis: [BASIS.care],
+        }),
+      );
+      c.notify('care-dictamen', 'info', N['care-dictamen']({}));
+    }
+  }
+  const withFamily = pension.add(Rational.sum(familyItems.map(amount)));
+
+  // ---------------------------------------------------------------- art. 169 limit
+  const salaryMonthly = monthlyOf(base).round(2);
+  const limit = Rational.max(salaryMonthly, pension);
+  let vejez = withFamily;
+  if (withFamily.gt(limit)) {
+    const adj = add({
+      id: 'limit-169',
+      label: L['limit-169'],
+      kind: 'subtract',
+      value: limit.sub(withFamily),
+      formula: `${W.max}(${formatPesos(salaryMonthly)} = 100% ${W.ofAverage}, ${pensionStr}) - ${formatPesos(withFamily)}`,
+      legalBasis: [BASIS.limit],
+    });
+    vejez = withFamily.add(amount(adj));
+    c.notify('limit-169', 'info', N['limit-169']({ limit: formatPesos(limit) }));
+  }
+  add({
+    id: 'vejez',
+    label: L['vejez'],
+    kind: 'subtotal',
+    value: vejez,
+    formula: familyItems.length > 0 || vejez.lt(withFamily) ? `${pensionStr} + ${W.familyAndLimit}` : pensionStr,
+    legalBasis: [BASIS.avg, 'LSS 1973 art. 164', BASIS.limit],
+  });
+
+  // ---------------------------------------------------------------- cesantía
+  let percentOfVejez = 100;
+  let beforeMinimum = vejez;
+  if (kind === 'cesantia') {
+    if (ageForTable !== age) c.notify('six-month-rule', 'info', N['six-month-rule']({ age, used: ageForTable }));
+    if (ageForTable < LEY73.vejezAge) {
+      percentOfVejez = CESANTIA_PERCENT[ageForTable as 60 | 61 | 62 | 63 | 64];
+      const cut = add({
+        id: 'cesantia',
+        label: L['cesantia'],
+        kind: 'subtract',
+        value: vejez.mul(R(percentOfVejez - 100)).div(HUNDRED),
+        formula: `-${100 - percentOfVejez}% × ${formatPesos(vejez)} (${ageForTable} ${W.years} = ${percentOfVejez}%)`,
+        legalBasis: [BASIS.cesantia],
+      });
+      beforeMinimum = vejez.add(amount(cut));
+    }
+  }
+
+  // ---------------------------------------------------------------- minimum pension
+  const minimumMonthly = monthlyOf(ctx.minimumWage).round(2);
+  let floored = beforeMinimum;
+  let floorApplied = false;
+  if (beforeMinimum.lt(minimumMonthly)) {
+    floorApplied = true;
+    const up = add({
+      id: 'minimum',
+      label: L['minimum'],
+      kind: 'add',
+      value: minimumMonthly.sub(beforeMinimum),
+      formula: `${formatPesos(minimumMonthly)} (${formatPesos(ctx.minimumWage)} × 365 ÷ 12) - ${formatPesos(beforeMinimum)}`,
+      legalBasis: [BASIS.minimum, BASIS.transitory2001a],
+    });
+    floored = beforeMinimum.add(amount(up));
+    c.notify('minimum-applied', 'info', N['minimum-applied']({ minimum: formatPesos(minimumMonthly) }));
+  }
+
+  // ---------------------------------------------------------------- 11% increase (decree of 2001, reformed 2004)
+  let total = floored;
+  if (!floorApplied || elevenOnMinimum) {
+    const inc = add({
+      id: 'increase-11',
+      label: L['increase-11'],
+      kind: 'add',
+      value: floored.mul(R(LEY73.increaseFactor).sub(Rational.ONE)),
+      formula: `11% × ${formatPesos(floored)}`,
+      legalBasis: [BASIS.transitory2001b],
+      criteria: [...CRITERIA.factor],
+    });
+    total = floored.add(amount(inc));
+    if (floorApplied) c.notify('eleven-on-minimum', 'info', N['eleven-on-minimum']({}));
+  } else {
+    c.notify('eleven-not-on-minimum', 'info', N['eleven-not-on-minimum']({}));
+  }
+
+  const totalItem = add({
+    id: 'total',
+    label: L[kind === 'vejez' ? 'total-vejez' : 'total-cesantia'],
+    kind: 'total',
+    value: total,
+    formula: W.sumAbove,
+    legalBasis: kind === 'vejez' ? ['LSS 1973 art. 138', BASIS.avg] : ['LSS 1973 art. 145', BASIS.cesantia],
+  });
+  add({
+    id: 'aguinaldo',
+    label: L['aguinaldo'],
+    kind: 'info',
+    section: 'reference',
+    value: total,
+    formula: W.oneMonthly,
+    legalBasis: [BASIS.aguinaldo],
+  });
+  if (m40) {
+    add({
+      id: 'm40-cost',
+      label: L['m40-cost'],
+      kind: 'info',
+      section: 'reference',
+      value: moneyToRational(m40.monthlyCost),
+      formula: `${formatPesos(moneyToRational(m40.dailySalary))} × 365 ÷ 12 × ${m40.ratePercent}% (${ctx.asOf.year})`,
+      legalBasis: [BASIS.m40, 'LSS 1997 art. 168', 'LSS 1997 art. 147', 'LSS 1997 art. 25'],
+      estimate: true,
+    });
+  }
+
+  c.notify('ley73-annual-update', 'info', N['ley73-annual-update']({}));
+  c.notify('ley73-afore', 'info', N['ley73-afore']({}));
+
+  return {
+    regime: 'ley73',
+    kind,
+    requirements,
+    monthlyPension: totalItem.amount,
+    items,
+    notices: c.notices,
+    salary: salaryInfo,
+    increments: num(incYears),
+    ageForTable,
+    percentOfVejez,
+    conservation,
+    modalidad40: m40,
+  };
+}
