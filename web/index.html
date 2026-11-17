@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>¿Cuánto me tocará de pensión? Ley 73 y Ley 97 del IMSS · pension-imss</title>
+    <meta
+      name="description"
+      content="Estima tu pensión de vejez o cesantía del IMSS con la Ley 73 y la Ley 97 (reforma 2020), con el artículo que fundamenta cada paso. Gratis, sin registro y sin enviar tus datos."
+    />
+    <meta name="theme-color" content="#0a0c10" />
+    <meta name="color-scheme" content="dark" />
+    <meta property="og:title" content="pension-imss · ¿Cuánto me tocará de pensión?" />
+    <meta property="og:description" content="Ley 73 y Ley 97 del IMSS, con la fórmula y el artículo de cada paso." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://beg-lag.github.io/pension-imss/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+  </head>
+  <body>
+    <a class="skip" href="#result" data-i18n="nav.skip">Saltar al resultado</a>
+
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="pension-imss">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>pension<span class="brand-dim">-imss</span></span>
+      </a>
+      <nav class="topnav">
+        <button type="button" class="lang" id="lang" data-i18n-attr="aria-label:lang.label" aria-label="Cambiar idioma">
+          <span data-i18n="lang.switch">English</span>
+        </button>
+        <a class="ghost" href="https://github.com/BEG-lag/pension-imss" rel="noopener">
+          <span data-i18n="nav.source">Código</span> ↗
+        </a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <p class="kicker" data-i18n="hero.kicker">Ley del Seguro Social 1973 y 1997 · UMA y salario mínimo 2026</p>
+        <h1>
+          <span data-i18n="hero.title.a">¿Cuánto me tocará</span>
+          <em data-i18n="hero.title.b">de pensión?</em>
+        </h1>
+        <p class="lead" data-i18n="hero.lead">
+          Estima tu pensión de vejez o de cesantía en edad avanzada del IMSS con la Ley 73 y con la Ley 97, con la fórmula
+          y el artículo de cada paso. Los puntos que los tribunales discuten son opciones. Todo se calcula en tu navegador.
+        </p>
+      </section>
+
+      <div class="layout">
+        <form id="form" class="panel form" novalidate autocomplete="off">
+          <p class="example-note" id="example-note">
+            <span data-i18n="form.example">Datos de ejemplo. Cámbialos por los tuyos.</span>
+            <button type="button" class="link" id="reset" data-i18n="form.reset">Limpiar</button>
+          </p>
+
+          <fieldset>
+            <legend data-i18n="form.you">Tú</legend>
+            <div class="grid-age">
+              <label class="field">
+                <span data-i18n="form.age">Edad hoy (años)</span>
+                <input type="text" inputmode="numeric" id="age" name="age" />
+              </label>
+              <label class="field">
+                <span data-i18n="form.ageMonths">y meses</span>
+                <input type="text" inputmode="numeric" id="ageMonths" name="ageMonths" placeholder="0" />
+              </label>
+              <label class="field">
+                <span data-i18n="form.retire">Edad al pensionarte (años)</span>
+                <input type="text" inputmode="numeric" id="retire" name="retire" aria-describedby="retire-hint" />
+              </label>
+              <label class="field">
+                <span data-i18n="form.retireMonths">y meses</span>
+                <input type="text" inputmode="numeric" id="retireMonths" name="retireMonths" placeholder="0" />
+              </label>
+            </div>
+            <p class="hint" id="retire-hint" data-i18n="form.retire.hint">Cesantía desde los 60, vejez a los 65.</p>
+            <p class="error" id="error-you" role="alert" hidden></p>
+            <label class="check">
+              <input type="checkbox" id="before97" name="before97" aria-describedby="before97-hint" />
+              <span data-i18n="form.before97">Me di de alta en el IMSS antes del 1 de julio de 1997</span>
+            </label>
+            <p class="hint" id="before97-hint" data-i18n="form.before97.hint">
+              Sólo así puedes elegir la Ley 73 (LSS 1997, transitorio Tercero).
+            </p>
+          </fieldset>
+
+          <fieldset>
+            <legend data-i18n="form.weeks">Semanas cotizadas</legend>
+            <div class="grid-2">
+              <label class="field">
+                <span data-i18n="form.weeksCurrent">Semanas reconocidas hoy</span>
+                <input type="text" inputmode="numeric" id="weeks" name="weeks" aria-describedby="weeks-hint" />
+              </label>
+              <label class="field">
+                <span data-i18n="form.perYear">Semanas por año a futuro</span>
+                <input type="text" inputmode="numeric" id="perYear" name="perYear" aria-describedby="perYear-hint" />
+                <small class="hint" id="perYear-hint" data-i18n="form.perYear.hint">52 si seguirás trabajando; 0 si ya no cotizas.</small>
+              </label>
+            </div>
+            <p class="hint" id="weeks-hint" data-i18n="form.weeks.hint">
+              Descarga tu Constancia de semanas cotizadas en IMSS Digital (con tu CURP y un correo). Usa el total reconocido,
+              ya restadas las semanas descontadas por retiros por desempleo.
+            </p>
+            <p class="error" id="error-weeks" role="alert" hidden></p>
+          </fieldset>
+
+          <fieldset id="ley73-fields">
+            <legend data-i18n="form.ley73">Ley 73</legend>
+            <label class="field">
+              <span data-i18n="form.avg73">Salario promedio diario de las últimas 250 semanas</span>
+              <span class="money-input">
+                <span aria-hidden="true">$</span>
+                <input type="text" inputmode="decimal" id="avg73" name="avg73" aria-describedby="avg73-hint" />
+              </span>
+            </label>
+            <p class="hint" id="avg73-hint" data-i18n="form.avg73.hint">
+              La constancia lista cada periodo con su salario base de cotización: multiplica cada salario por sus días, suma y
+              divide entre 1,750. Si te pensionas en el futuro, usa el que esperas tener, en pesos de hoy.
+            </p>
+            <p class="error" id="error-ley73" role="alert" hidden></p>
+            <p class="sublegend" data-i18n="form.family">Familia (asignaciones del art. 164)</p>
+            <label class="check">
+              <input type="checkbox" id="spouse" name="spouse" />
+              <span data-i18n="form.spouse">Cónyuge o concubina(o)</span>
+            </label>
+            <div class="grid-2">
+              <label class="field">
+                <span data-i18n="form.children">Hijos menores de 16 (o de 25 si estudian)</span>
+                <input type="text" inputmode="numeric" id="children" name="children" />
+              </label>
+              <label class="field">
+                <span data-i18n="form.parents">Padres que dependen de ti</span>
+                <input type="text" inputmode="numeric" id="parents" name="parents" aria-describedby="parents-hint" />
+                <small class="hint" id="parents-hint" data-i18n="form.parents.hint">Sólo cuentan si no hay cónyuge ni hijos.</small>
+              </label>
+              <label class="field">
+                <span data-i18n="form.care">Ayuda asistencial por cuidados (%, hasta 20)</span>
+                <input type="text" inputmode="decimal" id="care" name="care" aria-describedby="care-hint" />
+                <small class="hint" id="care-hint" data-i18n="form.care.hint">Requiere dictamen médico del IMSS (art. 166).</small>
+              </label>
+            </div>
+            <details class="more" id="m40">
+              <summary data-i18n="form.m40">Modalidad 40 y conservación de derechos</summary>
+              <div class="grid-2">
+                <label class="field">
+                  <span data-i18n="form.m40Weeks">Semanas que pagarás en Modalidad 40</span>
+                  <input type="text" inputmode="numeric" id="m40Weeks" name="m40Weeks" aria-describedby="m40-hint" />
+                </label>
+                <label class="field">
+                  <span data-i18n="form.m40Salary">Salario diario registrado en Modalidad 40</span>
+                  <span class="money-input">
+                    <span aria-hidden="true">$</span>
+                    <input type="text" inputmode="decimal" id="m40Salary" name="m40Salary" aria-describedby="m40-hint" />
+                  </span>
+                </label>
+              </div>
+              <p class="hint" id="m40-hint" data-i18n="form.m40.hint">
+                Continuación voluntaria (LSS 1997 art. 218), hasta 25 UMA. Se suman al final de tu historial.
+              </p>
+              <label class="field">
+                <span data-i18n="form.baja">Fecha de tu última baja</span>
+                <input type="date" id="baja" name="baja" min="1950-01-01" max="2100-12-31" aria-describedby="baja-hint" />
+                <small class="hint" id="baja-hint" data-i18n="form.baja.hint">
+                  Si ya no cotizas: revisa si conservas derechos al cumplir la edad (art. 182).
+                </small>
+              </label>
+            </details>
+          </fieldset>
+
+          <fieldset>
+            <legend data-i18n="form.ley97">Ley 97 y tu AFORE</legend>
+            <div class="grid-2">
+              <label class="field">
+                <span data-i18n="form.lifetime">Salario promedio diario de toda tu vida laboral</span>
+                <span class="money-input">
+                  <span aria-hidden="true">$</span>
+                  <input type="text" inputmode="decimal" id="lifetime" name="lifetime" aria-describedby="lifetime-hint" />
+                </span>
+                <small class="hint" id="lifetime-hint" data-i18n="form.lifetime.hint">
+                  Actualizado por inflación. Sólo ubica tu renglón en la tabla de pensión garantizada (art. 170).
+                </small>
+              </label>
+              <label class="field">
+                <span data-i18n="form.sbc">Salario base de cotización actual (diario)</span>
+                <span class="money-input">
+                  <span aria-hidden="true">$</span>
+                  <input type="text" inputmode="decimal" id="sbc" name="sbc" aria-describedby="sbc-hint" />
+                </span>
+                <small class="hint" id="sbc-hint" data-i18n="form.sbc.hint">
+                  Para proyectar tus aportaciones. Si lo dejas vacío se usa el promedio anterior.
+                </small>
+              </label>
+              <label class="field">
+                <span data-i18n="form.rcv">Saldo de retiro, cesantía y vejez (RCV)</span>
+                <span class="money-input">
+                  <span aria-hidden="true">$</span>
+                  <input type="text" inputmode="decimal" id="rcv" name="rcv" aria-describedby="rcv-hint" />
+                </span>
+                <small class="hint" id="rcv-hint" data-i18n="form.rcv.hint">Viene en tu estado de cuenta AFORE.</small>
+              </label>
+              <label class="field">
+                <span data-i18n="form.housing">Saldo de vivienda no usado</span>
+                <span class="money-input">
+                  <span aria-hidden="true">$</span>
+                  <input type="text" inputmode="decimal" id="housing" name="housing" aria-describedby="housing-hint" />
+                </span>
+                <small class="hint" id="housing-hint" data-i18n="form.housing.hint">
+                  Subcuenta de vivienda si no la usaste en un crédito (Ley del INFONAVIT art. 40).
+                </small>
+              </label>
+              <label class="field">
+                <span data-i18n="form.voluntary">Saldo de aportaciones voluntarias</span>
+                <span class="money-input">
+                  <span aria-hidden="true">$</span>
+                  <input type="text" inputmode="decimal" id="voluntary" name="voluntary" />
+                </span>
+              </label>
+              <label class="field">
+                <span data-i18n="form.voluntaryMonthly">Aportación voluntaria al mes</span>
+                <span class="money-input">
+                  <span aria-hidden="true">$</span>
+                  <input type="text" inputmode="decimal" id="voluntaryMonthly" name="voluntaryMonthly" />
+                </span>
+              </label>
+            </div>
+            <p class="error" id="error-ley97" role="alert" hidden></p>
+            <div class="segmented" role="radiogroup" aria-labelledby="zone-label">
+              <span class="seg-label" id="zone-label" data-i18n="form.zone">Zona del salario mínimo</span>
+              <label><input type="radio" name="zone" value="general" /><span data-i18n="zone.general">General</span></label>
+              <label><input type="radio" name="zone" value="zlfn" /><span data-i18n="zone.zlfn">Frontera Norte</span></label>
+            </div>
+            <details class="more" id="assumptions">
+              <summary data-i18n="form.assumptions">Supuestos de la proyección AFORE</summary>
+              <p class="hint" data-i18n="form.assumptions.lead">
+                Son supuestos tuyos, no pronósticos ni recomendaciones de inversión. Cámbialos para ver escenarios.
+              </p>
+              <div class="grid-2">
+                <label class="field">
+                  <span data-i18n="form.realReturn">Rendimiento real anual (%)</span>
+                  <input type="text" inputmode="decimal" id="realReturn" name="realReturn" />
+                </label>
+                <label class="field">
+                  <span data-i18n="form.growth">Crecimiento real del salario (%)</span>
+                  <input type="text" inputmode="decimal" id="growth" name="growth" />
+                </label>
+                <label class="field">
+                  <span data-i18n="form.payoutYears">Años de pago del retiro programado</span>
+                  <input type="text" inputmode="numeric" id="payoutYears" name="payoutYears" aria-describedby="payout-hint" />
+                  <small class="hint" id="payout-hint" data-i18n="form.payoutYears.hint">Vacío: hasta los 85 años (mínimo 15).</small>
+                </label>
+                <label class="field">
+                  <span data-i18n="form.payoutRate">Tasa real durante el retiro (%)</span>
+                  <input type="text" inputmode="decimal" id="payoutRate" name="payoutRate" />
+                </label>
+                <label class="field">
+                  <span data-i18n="form.csFactor">Factor de actualización de la cuota social</span>
+                  <input type="text" inputmode="decimal" id="csFactor" name="csFactor" aria-describedby="cs-hint" />
+                  <small class="hint" id="cs-hint" data-i18n="form.csFactor.hint">1 usa los montos impresos en 2020 (conservador).</small>
+                </label>
+              </div>
+            </details>
+          </fieldset>
+
+          <details class="more" id="options">
+            <summary data-i18n="form.options">Criterios debatibles y valores oficiales</summary>
+            <p class="hint" data-i18n="form.options.lead">
+              Donde la ley o los tribunales admiten más de una lectura, tú eliges. Cada opción explica su sustento.
+            </p>
+            <div class="stack">
+              <label class="field">
+                <span data-i18n="form.unit">Unidad para el grupo y el tope (Ley 73)</span>
+                <select id="unit" name="unit">
+                  <option value="uma" data-i18n="unit.uma">UMA (SCJN, por omisión)</option>
+                  <option value="minimum-wage" data-i18n="unit.mw">Salario mínimo (texto de la ley)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span data-i18n="form.cap">Tope del salario promedio (Ley 73)</span>
+                <select id="cap" name="cap">
+                  <option value="10" data-i18n="cap.10">10 veces (jurisprudencia, por omisión)</option>
+                  <option value="25" data-i18n="cap.25">25 veces (criterio administrativo del IMSS)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span data-i18n="form.ageRounding">Edad para la tabla de cesantía</span>
+                <select id="ageRounding" name="ageRounding">
+                  <option value="completed-years" data-i18n="age.completed">Años cumplidos (por omisión)</option>
+                  <option value="six-month-rule" data-i18n="age.six">Regla de los seis meses (art. 171, texto de 1973)</option>
+                </select>
+              </label>
+              <label class="check">
+                <input type="checkbox" id="eleven" name="eleven" />
+                <span data-i18n="form.eleven">Aplicar el 11% también sobre la pensión mínima (práctica del IMSS)</span>
+              </label>
+              <label class="field">
+                <span data-i18n="form.asOf">Fecha del cálculo</span>
+                <input type="date" id="asOf" name="asOf" min="2016-01-28" max="2100-12-31" aria-describedby="asOf-hint" />
+                <small class="hint" id="asOf-hint"><span data-i18n="form.asOf.hint">Se usan la UMA y el salario mínimo vigentes ese día. Valores oficiales cargados hasta</span> <span id="last-date"></span>.</small>
+              </label>
+              <div class="grid-2">
+                <label class="field">
+                  <span data-i18n="form.uma">UMA diaria (manual)</span>
+                  <input type="text" inputmode="decimal" id="uma" name="uma" />
+                </label>
+                <label class="field">
+                  <span data-i18n="form.mw">Salario mínimo diario (manual)</span>
+                  <input type="text" inputmode="decimal" id="mw" name="mw" />
+                </label>
+                <label class="field">
+                  <span data-i18n="form.pgFactor">Factor INPC de la pensión garantizada (manual)</span>
+                  <input type="text" inputmode="decimal" id="pgFactor" name="pgFactor" />
+                </label>
+              </div>
+            </div>
+          </details>
+          <p class="error" id="error-general" role="alert" hidden></p>
+        </form>
+
+        <section id="result" class="panel result" aria-labelledby="result-title" tabindex="-1">
+          <h2 id="result-title" class="visually-hidden" data-i18n="result.title">Resultado</h2>
+          <p id="live" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
+          <div id="result-body"></div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-grid">
+        <div>
+          <p class="footer-title" data-i18n="footer.sources">Fuentes</p>
+          <ul class="sources" id="sources"></ul>
+          <p class="muted"><span data-i18n="footer.verified">Valores oficiales verificados el</span> <span id="verified"></span>.</p>
+        </div>
+        <div>
+          <p class="footer-title" data-i18n="footer.author">Hecho por</p>
+          <p>
+            <a href="https://pivotek.mx" rel="noopener">Benjamín Esponda García</a>
+          </p>
+          <p class="muted" data-i18n="footer.role">Abogado mexicano que construye herramientas legales con IA.</p>
+          <p class="muted"><span data-i18n="footer.license">Código abierto bajo licencia MIT.</span> <span data-i18n="footer.privacy">Sin cookies, sin analítica, sin servidor.</span></p>
+          <p class="muted"><span data-i18n="footer.cc">¿Eres abogado? Con Criterio trae esto y más para tu práctica:</span> <a href="https://concriterio.mx" rel="noopener">concriterio.mx</a></p>
+        </div>
+      </div>
+    </footer>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

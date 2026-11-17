@@ -1,0 +1,255 @@
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-500.css';
+import '@fontsource/jetbrains-mono/latin-700.css';
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/cormorant-garamond/latin-500-italic.css';
+import './styles.css';
+
+import {
+  INDICATORS_VERIFIED_ON,
+  LAW_SOURCES,
+  PensionInputError,
+  calculatePension,
+  type Locale,
+  type PensionResult,
+} from '../../src/index.ts';
+import { isUiKey, t, type UiKey } from './i18n.ts';
+import { renderResult } from './render.ts';
+import {
+  EXAMPLE,
+  LAST_BUNDLED_DATE,
+  TEXT_FIELDS,
+  decodeLocale,
+  decodeState,
+  defaultAsOf,
+  emptyState,
+  encodeState,
+  regimesOf,
+  toInput,
+  type FormState,
+} from './state.ts';
+
+function $<T extends HTMLElement>(sel: string, type: new () => T): T {
+  const el = document.querySelector(sel);
+  if (!(el instanceof type)) throw new Error(`missing element ${sel}`);
+  return el;
+}
+
+const form = $('#form', HTMLFormElement);
+const resultBody = $('#result-body', HTMLDivElement);
+const exampleNote = $('#example-note', HTMLParagraphElement);
+const live = $('#live', HTMLParagraphElement);
+
+// Screen readers hear only the new totals, once typing pauses, not the whole table.
+let announceTimer: ReturnType<typeof setTimeout> | undefined;
+function announce(text: string): void {
+  clearTimeout(announceTimer);
+  announceTimer = setTimeout(() => {
+    if (live.textContent !== text) live.textContent = text;
+  }, 700);
+}
+
+const today = defaultAsOf();
+let locale: Locale = decodeLocale(location.search);
+const fromUrl = decodeState(location.search, today);
+let state: FormState = fromUrl ?? { ...EXAMPLE };
+let showingExample = fromUrl === null;
+
+// ------------------------------------------------------------------ i18n
+
+function applyI18n(): void {
+  document.documentElement.lang = locale === 'en' ? 'en' : 'es-MX';
+  document.title = t(locale, 'meta.title');
+  document.querySelector('meta[name="description"]')?.setAttribute('content', t(locale, 'meta.description'));
+  for (const el of document.querySelectorAll<HTMLElement>('[data-i18n]')) {
+    const key = el.dataset['i18n'] ?? '';
+    if (isUiKey(key)) el.textContent = t(locale, key);
+  }
+  for (const el of document.querySelectorAll<HTMLElement>('[data-i18n-attr]')) {
+    const [attr, key] = (el.dataset['i18nAttr'] ?? '').split(':');
+    if (attr && key && isUiKey(key)) el.setAttribute(attr, t(locale, key));
+  }
+  $('#last-date', HTMLSpanElement).textContent = LAST_BUNDLED_DATE;
+  $('#verified', HTMLSpanElement).textContent = INDICATORS_VERIFIED_ON;
+  const list = $('#sources', HTMLUListElement);
+  list.replaceChildren(
+    ...LAW_SOURCES.filter((s) => ['lss97', 'reform2020', 'lss73', 'reform1990', 'ad1-2023'].includes(s.id)).map((s) => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.href = s.url;
+      a.rel = 'noopener';
+      a.textContent = `${s.title.split(' (')[0] ?? s.title}, ${s.date}`;
+      li.append(a);
+      return li;
+    }),
+  );
+}
+
+// ------------------------------------------------------------------ form <-> state
+
+const input = (name: string): HTMLInputElement => $(`#${name}`, HTMLInputElement);
+const select = (name: string): HTMLSelectElement => $(`#${name}`, HTMLSelectElement);
+
+function writeForm(s: FormState): void {
+  for (const name of TEXT_FIELDS) input(name).value = s[name];
+  input('asOf').value = s.asOf;
+  input('baja').value = s.baja;
+  input('before97').checked = s.before97;
+  input('spouse').checked = s.spouse;
+  input('eleven').checked = s.eleven;
+  select('unit').value = s.unit;
+  select('cap').value = s.cap;
+  select('ageRounding').value = s.ageRounding;
+  for (const r of form.querySelectorAll<HTMLInputElement>('input[name="zone"]')) r.checked = r.value === s.zone;
+}
+
+function readForm(): FormState {
+  const text = Object.fromEntries(TEXT_FIELDS.map((n) => [n, input(n).value.trim().replace(/,/g, '')])) as Record<
+    (typeof TEXT_FIELDS)[number],
+    string
+  >;
+  const zone = form.querySelector<HTMLInputElement>('input[name="zone"]:checked')?.value;
+  return {
+    ...text,
+    asOf: input('asOf').value || today,
+    baja: input('baja').value,
+    before97: input('before97').checked,
+    spouse: input('spouse').checked,
+    eleven: input('eleven').checked,
+    zone: zone === 'zlfn' ? 'zlfn' : 'general',
+    unit: select('unit').value === 'minimum-wage' ? 'minimum-wage' : 'uma',
+    cap: select('cap').value === '25' ? '25' : '10',
+    ageRounding: select('ageRounding').value === 'six-month-rule' ? 'six-month-rule' : 'completed-years',
+  };
+}
+
+// ------------------------------------------------------------------ compute
+
+/** Where each library field error is shown and which input it marks. */
+const ERRORS: { prefix: string; box: string; key: UiKey; inputs: string[] }[] = [
+  { prefix: 'asOf', box: 'error-general', key: 'error.asOf', inputs: ['asOf'] },
+  { prefix: 'currentAge', box: 'error-you', key: 'error.age', inputs: ['age', 'ageMonths'] },
+  { prefix: 'retirementAge', box: 'error-you', key: 'error.retire', inputs: ['retire', 'retireMonths'] },
+  { prefix: 'weeks', box: 'error-weeks', key: 'error.weeks', inputs: ['weeks', 'perYear'] },
+  { prefix: 'ley73.modalidad40', box: 'error-ley73', key: 'error.m40', inputs: ['m40Weeks', 'm40Salary'] },
+  { prefix: 'ley73.averageDailySalary', box: 'error-ley73', key: 'error.avg73', inputs: ['avg73'] },
+  { prefix: 'ley97.lifetimeAverageDailySalary', box: 'error-ley97', key: 'error.lifetime', inputs: ['lifetime'] },
+  { prefix: 'indicators', box: 'error-general', key: 'error.indicators', inputs: ['uma', 'mw'] },
+];
+const BOXES = ['error-you', 'error-weeks', 'error-ley73', 'error-ley97', 'error-general'];
+
+function showError(id: string, message: string | null): void {
+  const el = $(`#${id}`, HTMLParagraphElement);
+  el.hidden = message === null;
+  el.textContent = message ?? '';
+}
+
+function markInvalid(names: string[]): void {
+  for (const el of form.querySelectorAll('[aria-invalid]')) el.removeAttribute('aria-invalid');
+  for (const n of names) input(n).setAttribute('aria-invalid', 'true');
+}
+
+function empty(key: UiKey): void {
+  const p = document.createElement('p');
+  p.className = 'empty';
+  p.textContent = t(locale, key);
+  resultBody.replaceChildren(p);
+}
+
+function update(): void {
+  $('#ley73-fields', HTMLFieldSetElement).hidden = !state.before97;
+  exampleNote.hidden = !showingExample;
+  const query = encodeState(state, locale);
+  history.replaceState(null, '', `${location.pathname}?${query}${location.hash}`);
+  for (const id of BOXES) showError(id, null);
+  markInvalid([]);
+
+  const regimes = regimesOf(state);
+  if (!state.age || !state.retire || (!regimes.ley73 && !regimes.ley97)) {
+    empty('result.empty');
+    return;
+  }
+
+  let result: PensionResult;
+  try {
+    result = calculatePension(toInput(state), { locale });
+  } catch (e) {
+    if (!(e instanceof PensionInputError)) throw e;
+    const rule = ERRORS.find((r) => e.field.startsWith(r.prefix));
+    showError(rule?.box ?? 'error-general', rule ? t(locale, rule.key) : `${t(locale, 'error.generic')} (${e.field})`);
+    if (rule) markInvalid(rule.inputs);
+    if (rule?.prefix === 'indicators' || rule?.prefix === 'asOf') $('#options', HTMLDetailsElement).open = true;
+    if (rule?.prefix === 'ley73.modalidad40') $('#m40', HTMLDetailsElement).open = true;
+    resultBody.replaceChildren();
+    return;
+  }
+  resultBody.replaceChildren(renderResult(result, state, locale, location.href));
+  const totals = [result.ley73, result.ley97]
+    .filter((r) => r?.monthlyPension)
+    .map((r) => `${r?.regime === 'ley73' ? 'Ley 73' : 'Ley 97'}: ${r?.monthlyPension?.formatted ?? ''}`);
+  announce(totals.join(' · '));
+}
+
+// ------------------------------------------------------------------ events
+
+form.addEventListener('input', () => {
+  state = readForm();
+  showingExample = false;
+  update();
+});
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+});
+
+$('#reset', HTMLButtonElement).addEventListener('click', () => {
+  state = emptyState(today);
+  showingExample = false;
+  writeForm(state);
+  update();
+  input('age').focus();
+});
+
+$('#lang', HTMLButtonElement).addEventListener('click', () => {
+  locale = locale === 'es' ? 'en' : 'es';
+  applyI18n();
+  update();
+});
+
+resultBody.addEventListener('click', (e) => {
+  const target = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]');
+  if (!target) return;
+  if (target.dataset['action'] === 'print') window.print();
+  if (target.dataset['action'] === 'copy') {
+    const done = (): void => {
+      target.textContent = t(locale, 'actions.copied');
+      setTimeout(() => (target.textContent = t(locale, 'actions.copy')), 2000);
+    };
+    navigator.clipboard.writeText(location.href).then(done, () => {
+      window.prompt(t(locale, 'actions.copy'), location.href);
+    });
+  }
+});
+
+// Print the projection too: open collapsed sections while printing.
+let openedForPrint: HTMLDetailsElement[] = [];
+window.addEventListener('beforeprint', () => {
+  openedForPrint = [...resultBody.querySelectorAll<HTMLDetailsElement>('details:not([open])')];
+  for (const d of openedForPrint) d.open = true;
+});
+window.addEventListener('afterprint', () => {
+  for (const d of openedForPrint) d.open = false;
+  openedForPrint = [];
+});
+
+// ------------------------------------------------------------------ boot
+
+writeForm(state);
+applyI18n();
+update();
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => undefined);
+  });
+}

@@ -138,6 +138,7 @@ export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result 
   let contributed = Rational.ZERO;
   let salary = sbc;
   let usedPre2023 = false;
+  let socialTotal = Rational.ZERO;
   const periods = fullYears + (restMonths > 0 ? 1 : 0);
   for (let k = 0; k < periods; k++) {
     const year = ctx.asOf.year + k;
@@ -150,6 +151,7 @@ export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result 
     const rate = R(LEY97.retiroPercent).add(cv).add(R(LEY97.workerCvPercent)).div(HUNDRED);
     const mandatory = salary.mul(days).mul(rate);
     const social = cuotaSocialPerDay(year, salary, minimumWage, ctx.uma).mul(days).mul(csFactor);
+    socialTotal = socialTotal.add(social);
     const vol = voluntaryMonthly.mul(R(12)).mul(fraction);
     const contribution = mandatory.add(social).add(vol);
     bal = bal.mul(Rational.ONE.add(r.mul(fraction))).add(contribution);
@@ -334,7 +336,7 @@ export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result 
   if (ctx.monthsToRetirement > 0 || !voluntaryMonthly.isZero()) {
     c.notify('projection', 'warning', N['projection']({ r: num(realReturn), g: num(growth), years: payoutYears, rp: num(payoutRate) }));
   }
-  if (csFactor.eq(Rational.ONE) && ctx.monthsToRetirement > 0 && !ctx.weeksPerYear.isZero()) {
+  if (csFactor.eq(Rational.ONE) && !socialTotal.isZero()) {
     c.notify('cuota-social', 'info', N['cuota-social']({}));
   }
 

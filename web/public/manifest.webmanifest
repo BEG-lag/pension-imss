@@ -1,0 +1,12 @@
+{
+  "name": "pension-imss · ¿Cuánto me tocará de pensión?",
+  "short_name": "pension-imss",
+  "description": "Pensión de vejez o cesantía del IMSS con la Ley 73 y la Ley 97, con el artículo de cada paso.",
+  "lang": "es-MX",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0a0c10",
+  "theme_color": "#0a0c10",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
