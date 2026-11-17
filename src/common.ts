@@ -62,10 +62,9 @@ export function int(n: number): string {
   return n.toLocaleString('en-US');
 }
 
-/** Percent string for display, e.g. "13.00%" or "2.450%". */
-export function pct(r: Rational | string, digits?: number): string {
-  if (typeof r === 'string') return `${r}%`;
-  return `${digits === undefined ? r.toDecimalString(4) : r.toFixed(digits)}%`;
+/** Percent string for display, e.g. "13.00%". */
+export function pct(r: string): string {
+  return `${r}%`;
 }
 
 export interface Collector {
