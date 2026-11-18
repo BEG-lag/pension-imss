@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-labelledby="title desc">
+  <title id="title">pension-imss</title>
+  <desc id="desc">Estimator of the IMSS old-age and cesantía pension under Ley 73 and Ley 97. Two bars compare a Ley 73 pension of $14,436.68 a month with a Ley 97 pension of $10,571.45, each with its article.</desc>
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#eceee6" stroke-opacity="0.04" stroke-width="1"/>
+    </pattern>
+    <radialGradient id="glow" cx="80%" cy="20%" r="60%">
+      <stop offset="0" stop-color="#cfff45" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#cfff45" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fade" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#11141b"/>
+      <stop offset="1" stop-color="#0d1015"/>
+    </linearGradient>
+  </defs>
+  <style>
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
+    .sans { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    .serif { font-family: 'Cormorant Garamond', 'Iowan Old Style', Georgia, 'Times New Roman', serif; font-style: italic; }
+    .paper { fill: #eceee6; }
+    .muted { fill: #969dab; }
+    .lime { fill: #cfff45; }
+    .amber { fill: #ffb648; }
+    .cyan { fill: #7fd8ff; }
+    .row { opacity: 0; animation: rise 0.6s cubic-bezier(.2,.7,.2,1) forwards; }
+    .r1 { animation-delay: 0.3s; }
+    .r2 { animation-delay: 0.9s; }
+    .r3 { animation-delay: 1.6s; }
+    .r4 { animation-delay: 2.1s; }
+    .bar { transform-box: fill-box; transform-origin: left center; transform: scaleX(0); animation: grow 1.1s cubic-bezier(.2,.7,.2,1) forwards; }
+    .b1 { animation-delay: 0.5s; }
+    .b2 { animation-delay: 1.1s; }
+    .cursor { animation: blink 1.1s steps(1, end) 2.6s infinite; }
+    .pulse { animation: pulse 3.2s ease-in-out infinite; transform-origin: 96px 92px; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes grow { to { transform: scaleX(1); } }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+    @media (prefers-reduced-motion: reduce) {
+      .row, .bar, .cursor, .pulse { animation: none; opacity: 1; transform: none; }
+    }
+  </style>
+
+  <rect width="1280" height="400" fill="#0a0c10"/>
+  <rect width="1280" height="400" fill="url(#grid)"/>
+  <rect width="1280" height="400" fill="url(#glow)"/>
+
+  <!-- Left: identity -->
+  <rect class="pulse" x="88" y="84" width="16" height="16" rx="3" fill="#cfff45"/>
+  <text class="mono paper" x="118" y="99" font-size="17" font-weight="700" letter-spacing="0.5">pension<tspan class="muted">-imss</tspan></text>
+
+  <text class="mono paper" x="86" y="190" font-size="50" font-weight="700" letter-spacing="-2">¿Cuánto me tocará</text>
+  <text class="serif lime" x="88" y="250" font-size="52">de pensión?</text>
+  <text class="mono paper" x="88" y="298" font-size="19" font-weight="500">Ley 73 y Ley 97, con fundamento.</text>
+
+  <text class="mono muted" x="88" y="344" font-size="14" letter-spacing="1.2">IMSS · LEY DEL SEGURO SOCIAL · EXACT TO THE CENTAVO</text>
+
+  <!-- Right: comparison card -->
+  <g transform="translate(724 52)">
+    <rect width="480" height="300" rx="16" fill="url(#fade)" stroke="#191d27" stroke-width="1.5"/>
+    <text class="mono muted" x="28" y="42" font-size="12.5" letter-spacing="1.6">CESANTÍA A LOS 60 · 1,454 SEMANAS</text>
+    <circle cx="446" cy="38" r="4" fill="#ffb648"/>
+
+    <g class="row r1 mono">
+      <text class="paper" x="28" y="84" font-size="15">Ley 73</text>
+      <text class="lime" x="112" y="84" font-size="12">LSS 1973 167 · 171</text>
+      <text class="lime" x="452" y="86" font-size="21" font-weight="700" text-anchor="end">$14,436.68</text>
+    </g>
+    <rect class="bar b1" x="28" y="98" width="424" height="16" rx="4" fill="#cfff45" fill-opacity="0.85"/>
+
+    <g class="row r2 mono">
+      <text class="paper" x="28" y="158" font-size="15">Ley 97</text>
+      <text class="cyan" x="112" y="158" font-size="12">LSS 170 · garantizada</text>
+      <text class="cyan" x="452" y="160" font-size="21" font-weight="700" text-anchor="end">$10,571.45</text>
+    </g>
+    <rect class="bar b2" x="28" y="172" width="310" height="16" rx="4" fill="#7fd8ff" fill-opacity="0.85"/>
+
+    <text class="row r3 mono amber" x="28" y="222" font-size="13">Ley 73 paga $3,865.23 más al mes</text>
+
+    <g class="row r4 mono">
+      <text class="muted" x="28" y="268" font-size="13" letter-spacing="1.6">AL MES · PESOS DE 2026</text>
+      <text class="paper" x="452" y="270" font-size="15" text-anchor="end">10 × UMA · SCJN</text>
+    </g>
+    <rect class="cursor" x="458" y="254" width="3" height="20" fill="#cfff45"/>
+  </g>
+</svg>
