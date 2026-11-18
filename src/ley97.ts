@@ -186,7 +186,7 @@ export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result 
     value: contributed,
     formula:
       first && last
-        ? `${num(R(ctx.monthsToRetirement).div(R(12)))} ${W.years}, ${num(ctx.weeksPerYear)} ${W.weeksPerYear}: SBC ${formatPesos(moneyToRational(first.dailySalary))} × (2% + ${first.employerCvPercent}%${first.employerCvPercent === last.employerCvPercent ? '' : ` → ${last.employerCvPercent}%`} + 1.125%) + ${W.cuotaSocial}${voluntaryMonthly.isZero() ? '' : ` + ${formatPesos(voluntaryMonthly)} ${W.perMonth}`}`
+        ? `${num(R(ctx.monthsToRetirement).div(R(12)))} ${W.years}, ${num(ctx.weeksPerYear)} ${W.weeksPerYear}: SBC ${formatPesos(moneyToRational(first.dailySalary))} × (2% + ${first.employerCvPercent}%${first.employerCvPercent === last.employerCvPercent ? '' : ` → ${last.employerCvPercent}%`} + 1.125%)${socialTotal.isZero() ? '' : ` + ${W.cuotaSocial}`}${voluntaryMonthly.isZero() ? '' : ` + ${formatPesos(voluntaryMonthly)} ${W.perMonth}`}`
         : W.noContributions,
     legalBasis: ['LSS 1997 art. 168', 'Decreto DOF 16-12-2020, transitorios Segundo y Tercero'],
     estimate: true,
