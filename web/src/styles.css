@@ -565,6 +565,8 @@ details.more[open] > summary {
   letter-spacing: -0.04em;
   color: var(--lime);
   font-variant-numeric: tabular-nums;
+  /* Last resort for very large amounts: wrap rather than leave the screen. */
+  overflow-wrap: anywhere;
 }
 
 .split,
@@ -815,6 +817,20 @@ details.more[open] > summary {
 
 .proj-table .num {
   text-align: right;
+}
+
+/* Wide numeric tables scroll sideways inside their own box when they do not
+   fit (phones), so the page never gets wider than the screen and no column
+   is left out of reach. */
+.table-scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+/* The scroll box keeps the table's top margin from collapsing into the
+   wrapper's: drop it so the spacing stays as it was. */
+.table-scroll > .proj-table {
+  margin-top: 0;
 }
 
 .cite-inline {
@@ -1243,7 +1259,8 @@ fieldset[hidden] {
   }
 
   .panel,
-  .result {
+  .result,
+  .table-scroll {
     position: static;
     max-height: none;
     overflow: visible;

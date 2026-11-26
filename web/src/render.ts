@@ -121,9 +121,11 @@ function projectionTable(r: Ley97Result, locale: Locale): HTMLElement | null {
     'details',
     { class: 'projection' },
     h('summary', {}, t(locale, 'result.projection')),
+    // On phones the five columns do not fit: the table scrolls inside its own
+    // box (reachable with the keyboard) instead of widening the page.
     h(
       'div',
-      { class: 'table-wrap' },
+      { class: 'table-wrap table-scroll', role: 'region', 'aria-label': t(locale, 'result.projection'), tabindex: '0' },
       h(
         'table',
         { class: 'proj-table' },
