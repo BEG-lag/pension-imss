@@ -2,7 +2,8 @@
 // served from the cache first and refreshed in the background, so the app
 // keeps working without a connection after the first visit. VERSION and
 // PRECACHE are filled in at build time (see vite.config.ts), so every
-// release gets a fresh cache.
+// release gets a fresh cache. Other tools share this origin: only caches with
+// this app's own prefix are ever deleted.
 const VERSION = 'pension-imss-dev';
 const SHELL = [
   './',
@@ -23,7 +24,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('pension-imss-') && k !== VERSION).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
