@@ -3,7 +3,7 @@
 > **Estimación informativa. No constituye asesoría legal, financiera ni de inversión. Confirma con el IMSS, tu AFORE o un abogado.**
 > Este documento no constituye opinión legal ni asesoría fiscal. Cada regla indica qué debe validarse con la autoridad competente (IMSS, CONSAR, tribunales laborales).
 
-Todas las fuentes se consultaron el **17 de noviembre de 2026**. Las ligas apuntan a publicaciones oficiales (DOF, Cámara de Diputados, SCJN, IMSS, INEGI, CONASAMI). Etiquetas: **[ESTIMADO]** cifra calculada, **[SUPUESTO]** premisa no confirmada, **[BRECHA DE DATO]** información que falta.
+Las fuentes se consultaron el **17 de noviembre de 2026**; el acuerdo de Modalidad 40, el salario mínimo de 2027, el Fondo de Pensiones para el Bienestar y el art. 29 de la Ley del INFONAVIT, el **23 de diciembre de 2026**. Las ligas apuntan a publicaciones oficiales (DOF, Cámara de Diputados, SCJN, IMSS, INEGI, CONASAMI). Etiquetas: **[ESTIMADO]** cifra calculada, **[SUPUESTO]** premisa no confirmada, **[BRECHA DE DATO]** información que falta.
 
 Semáforos: **VERDE** regla tomada del texto oficial y verificada; **AMARILLO** regla con una lectura discutible, una práctica administrativa o una parte que no se pudo verificar (se expone como opción o nota); **ROJO** no modelado o modelado sólo como proyección con supuestos.
 
@@ -30,6 +30,7 @@ Semáforos: **VERDE** regla tomada del texto oficial y verificada; **AMARILLO** 
 | 17 | [Ley 97: retiro programado y renta vitalicia](#17-ley-97-retiro-programado-y-renta-vitalicia) | ROJO |
 | 18 | [Ley 97: pensión garantizada](#18-ley-97-pensión-garantizada) | AMARILLO |
 | 19 | [Ley 97: negativa de pensión y vivienda](#19-ley-97-negativa-de-pensión-y-vivienda) | VERDE |
+| 19 bis | [Ley 97: Fondo de Pensiones para el Bienestar](#19-bis-ley-97-fondo-de-pensiones-para-el-bienestar) | AMARILLO |
 | 20 | [Valores oficiales](#20-valores-oficiales) | VERDE |
 | 21 | [Criterios judiciales citados](#21-criterios-judiciales-citados) | AMARILLO |
 | 22 | [Lo que no se pudo verificar](#22-lo-que-no-se-pudo-verificar) | ROJO |
@@ -45,7 +46,10 @@ Semáforos: **VERDE** regla tomada del texto oficial y verificada; **AMARILLO** 
 | Decreto de reforma a la LSS (transitorios Décimo Primero y Décimo Cuarto) | DOF 2001-12-20 | [Cámara de Diputados](https://www.diputados.gob.mx/LeyesBiblio/ref/lss/LSS_ref03_20dic01.pdf) |
 | Decreto que reforma el Décimo Cuarto Transitorio (factor 1.11) | DOF 2004-01-05 | [Cámara de Diputados](https://www.diputados.gob.mx/LeyesBiblio/ref/lss/LSS_ref04_05ene04.pdf) |
 | Decreto de desindexación del salario mínimo (UMA) | DOF 2016-01-27 | [DOF](https://dof.gob.mx/nota_detalle.php?codigo=5423663&fecha=27/01/2016) |
-| Ley del INFONAVIT, art. 40 (última reforma DOF 21-02-2025) | 2025-02-21 | [LIFNVT.pdf](https://www.diputados.gob.mx/LeyesBiblio/pdf/LIFNVT.pdf) |
+| Acuerdo ACDO.AS2.HCT.101026/302.P.DG del Consejo Técnico del IMSS (salario en Modalidad 40), en vigor el 2026-10-22 | DOF 2026-10-21 | [SIDOF](https://sidof.segob.gob.mx/notas/5801708) |
+| Decreto que crea el Fondo de Pensiones para el Bienestar, transitorio Segundo, inciso c) | DOF 2024-04-30 | [LFPRH.pdf, transitorios](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPRH.pdf) |
+| IMSS, Fondo de Pensiones para el Bienestar: requisitos, cálculo y límite | consultada 2026-12-23 | [IMSS](https://www.imss.gob.mx/pensiones/fondo-pensiones-bienestar) |
+| Ley del INFONAVIT, arts. 29 fr. II y 40 (última reforma DOF 21-02-2025) | 2025-02-21 | [LIFNVT.pdf](https://www.diputados.gob.mx/LeyesBiblio/pdf/LIFNVT.pdf) |
 | IMSS, Procedimiento para la certificación del derecho a pensión, clave 9220-003-330 | versión consultada | [IMSS](https://www.imss.gob.mx/sites/all/statics/pdf/procedimientos/9220-003-330.pdf) |
 | IMSS, boletín de prensa 064/2020 (Consejo Técnico, tope de 25 salarios mínimos) | 2020-02-06 | [IMSS](https://www.imss.gob.mx/prensa/archivo/202002/064) |
 
@@ -63,9 +67,9 @@ Al elegir la Ley 73, el trabajador recibe también su subcuenta de retiro; lo ac
 
 ## 3. Conservación de derechos
 
-**AMARILLO.** En la LSS de 1973 la conservación de derechos está en el **art. 182** (el art. 150 que a veces se cita es de la LSS de 1997): quien deja de cotizar conserva sus derechos por una cuarta parte del tiempo cubierto por sus cotizaciones, contado desde la baja, nunca menos de 12 meses. El art. 183 regula el reconocimiento de semanas al reingresar (26 o 52 semanas según la interrupción).
+**AMARILLO.** En la LSS de 1973 la conservación de derechos está en el **art. 182** (el art. 150 que a veces se cita es de la LSS de 1997): quien deja de cotizar conserva sus derechos por una cuarta parte del tiempo cubierto por sus cotizaciones, contado desde la baja, nunca menos de 12 meses. El art. 183 regula el reconocimiento de semanas al reingresar: con una interrupción de hasta tres años se reconocen todas; de más de tres y hasta seis, tras 26 semanas nuevas; de más de seis, tras 52; y de inmediato si los derechos seguían vivos.
 
-Implementación: días = semanas x 7 / 4; el IMSS redondea hacia abajo una fracción menor a .6 y hacia arriba en otro caso, y cuenta 364 días para el mínimo de 12 meses (procedimiento 9220-003-330, ejemplo reproducido en `test/worked-examples.test.ts`; el procedimiento imprime 1,409 semanas pero su propia cuenta, 10,430 días, corresponde a 1,490). Si ya no se cotiza y la fecha de la edad cae después del vencimiento, se emite una advertencia. Validar con el IMSS cómo aplica la conservación a cesantía y vejez en el caso concreto.
+Implementación: días = semanas x 7 / 4; el IMSS redondea hacia abajo una fracción menor a .6 y hacia arriba en otro caso, y cuenta 364 días para el mínimo de 12 meses (procedimiento 9220-003-330, ejemplo reproducido en `test/worked-examples.test.ts`; el procedimiento imprime 1,409 semanas pero su propia cuenta, 10,430 días, corresponde a 1,490). Si ya no se cotiza y la fecha de la edad cae después del vencimiento, se emite una advertencia. Si no se captura la fecha de baja y las semanas por año son 0, se avisa que falta esa revisión. Si se vuelve a cotizar, se comparan las semanas nuevas con las que pide el art. 183. Validar con el IMSS cómo aplica la conservación a cesantía y vejez en el caso concreto.
 
 ## 4. Salario promedio de las últimas 250 semanas
 
@@ -78,7 +82,7 @@ Implementación: días = semanas x 7 / 4; el IMSS redondea hacia abajo una fracc
 - **Por omisión, 10 veces.** LSS 1973 art. 33, segundo párrafo: para los seguros de invalidez, vejez, cesantía y muerte el límite superior es de 10 veces el salario mínimo general del Distrito Federal. Jurisprudencia de la Segunda Sala: 2a./J. 85/2010; 2a./J. 164/2019 (10a.) (reg. 2021504, Gaceta Libro 74, enero de 2020, t. I, p. 1022), que aplica el tope de 10 veces a quienes eligen la Ley 73 aunque hayan cotizado con la ley vigente; 2a. LXXIV/2019 (10a.) (reg. 2021242), que no lo aplica a quien se pensiona por la Ley 97; y 2a./J. 14/2021 (11a.) (reg. 2023912, contradicción de tesis 90/2021, resuelta el 8 de septiembre de 2021), según la cual el IMSS puede ajustar una pensión que por error no aplicó el tope, sin violar derechos adquiridos.
 - **Alternativa, 25 veces.** Es el criterio que el IMSS aplica en vía administrativa: su H. Consejo Técnico lo ratificó por unanimidad el 5 de febrero de 2020 (boletín 064/2020), con base en el límite de 25 veces del art. 28 de la LSS vigente y el transitorio Vigésimo Quinto (15 veces en 1997, una más por año hasta 25 en 2007). En juicio, la jurisprudencia citada obliga a los tribunales a aplicar 10 veces.
 
-Con 25 veces una pensión puede ser mucho mayor (ver el ejemplo C y la Modalidad 40). Validar con el IMSS y, en caso de litigio, con un abogado.
+Con 25 veces una pensión puede ser mucho mayor (ver el ejemplo C y la Modalidad 40). El valor por omisión no cambia, pero cuando el tope influye el resultado trae también el importe con el otro criterio (`alternatives`) y un aviso. Ejemplo: 60 años, 1,454 semanas, cónyuge y promedio de $1,500 diarios dan $19,924.31 con 10 veces y $25,476.50 con 25. Criterio por validar. Validar con el IMSS y, en caso de litigio, con un abogado.
 
 ## 6. Unidad: UMA o salario mínimo
 
@@ -108,7 +112,7 @@ Con 25 veces una pensión puede ser mucho mayor (ver el ejemplo C y la Modalidad
 
 ## 10. Cesantía por edad (art. 171)
 
-**AMARILLO (opción `ageRounding`).** Cesantía = 75% de la pensión de vejez a los 60, 80% a los 61, 85% a los 62, 90% a los 63 y 95% a los 64 (art. 171; también en la tabla del procedimiento 9220-003-330). El texto de 1973 agregaba: "se aumentará un año a los cumplidos cuando la edad los exceda en seis meses". El procedimiento vigente del IMSS habla de "años cumplidos" y no se pudo confirmar si ese párrafo sigue aplicándose. Por omisión se usan años cumplidos (lectura conservadora); la regla de los seis meses es opcional.
+**AMARILLO (opción `ageRounding`).** Cesantía = 75% de la pensión de vejez a los 60, 80% a los 61, 85% a los 62, 90% a los 63 y 95% a los 64 (art. 171; también en la tabla del procedimiento 9220-003-330). El texto de 1973 agregaba: "se aumentará un año a los cumplidos cuando la edad los exceda en seis meses". El procedimiento vigente del IMSS habla de "años cumplidos" y no se pudo confirmar si ese párrafo sigue aplicándose. Por omisión se usan años cumplidos (lectura conservadora); la regla de los seis meses es opcional. Con seis meses o más se muestra también el importe con la otra lectura. Ejemplo: 60 años y 7 meses, 1,454 semanas, promedio de $850 y sin cónyuge dan $14,436.68 con años cumplidos y $15,399.13 con la regla. Una guía del IMSS habla de "6 meses más 1 día": con seis meses exactos, confirmarlo con el IMSS. Criterio por validar.
 
 ## 11. Pensión mínima
 
@@ -124,7 +128,15 @@ Con 25 veces una pensión puede ser mucho mayor (ver el ejemplo C y la Modalidad
 
 ## 14. Modalidad 40
 
-**AMARILLO.** Continuación voluntaria en el régimen obligatorio (LSS 1997 arts. 218 a 220): requiere 52 semanas en los últimos cinco años antes de la baja y solicitarla dentro de los cinco años siguientes; el salario no puede ser menor al último y su tope es 25 UMA (art. 28). Implementación: las semanas de Modalidad 40 se suman al final del historial y las que caen en las últimas 250 entran al promedio. Cuota: retiro 2% + cuota patronal de cesantía y vejez del año y rango (2026, más de 4 UMA: 7.513%) + 1.125% + invalidez y vida 2.375% (art. 147) + gastos médicos de pensionados 1.425% (art. 25). 2026: 14.438%. Se muestra el costo mensual del año del cálculo [ESTIMADO]; la cuota sube cada año hasta 2030. Con el tope de 10 UMA (jurisprudencia), registrar más de 10 UMA no aumenta la pensión.
+**AMARILLO.** Continuación voluntaria en el régimen obligatorio (LSS 1997 arts. 218 a 220): requiere 52 semanas en los últimos cinco años antes de la baja y solicitarla dentro de los cinco años siguientes; el salario no puede ser menor al último y su tope general es 25 UMA (art. 28).
+
+- **Inscripción nueva, desde el 22 de octubre de 2026.** El acuerdo ACDO.AS2.HCT.101026/302.P.DG (DOF 2026-10-21) limita el salario al último registrado más una UMA. La medida es temporal. La prensa reporta suspensiones provisionales en amparo; no se confirmó en una fuente oficial [BRECHA DE DATO]. La herramienta pide el último salario, ajusta el capturado a ese intervalo y avisa.
+- **Inscripción anterior.** Conserva el tope de 25 UMA (`enrollment: 'before-2026-10-22'`).
+- **Semanas.** Son las últimas antes de pensionarse y sustituyen a las ordinarias de ese tiempo; si no caben en los meses que faltan, el cálculo se detiene con un error. Las que caen en las últimas 250 entran al promedio.
+- **Plazo.** Con fecha de baja se avisa si ya pasaron los cinco años. Las 52 semanas previas no se comprueban.
+- **Ley 97.** El efecto de la Modalidad 40 en la cuenta AFORE no se proyecta; se avisa.
+
+Cuota: retiro 2% + cuota patronal de cesantía y vejez del año y rango (2026, más de 4 UMA: 7.513%) + 1.125% + invalidez y vida 2.375% (art. 147) + gastos médicos de pensionados 1.425% (art. 25). 2026: 14.438%. Se muestra el costo mensual del año del cálculo [ESTIMADO]; la cuota sube cada año hasta 2030. Con el tope de 10 UMA (jurisprudencia), registrar más de 10 UMA no aumenta la pensión.
 
 ## 15. Ley 97: requisitos y semanas de la reforma de 2020
 
@@ -134,7 +146,7 @@ Con 25 veces una pensión puede ser mucho mayor (ver el ejemplo C y la Modalidad
 
 **AMARILLO.**
 
-- Retiro: 2% patronal (art. 168 fr. I). Trabajador: 1.125% (fr. II b). Patrón, cesantía y vejez: 3.150% en 2021 y 2022 (transitorio Segundo) y después la tabla gradual 2023-2030 por rango de salario, hasta la tabla definitiva del art. 168 fr. II a) (11.875% para más de 4 UMA). **VERDE**, transcrita en [`src/data/ley97.ts`](../src/data/ley97.ts).
+- Retiro: 2% patronal (art. 168 fr. I). Trabajador: 1.125% (fr. II b). Patrón, cesantía y vejez: 3.150% en 2021 y 2022 (transitorio Segundo) y después la tabla gradual 2023-2030 por rango de salario, hasta la tabla definitiva del art. 168 fr. II a) (11.875% para más de 4 UMA). La tasa cambia el 1 de enero: cada periodo de doce meses desde la fecha del cálculo usa el promedio ponderado por los días de cada año (por ejemplo, del 17-11-2026 al 17-11-2027: 45 días al 7.513% y 320 al 8.603%, 8.469%). **VERDE**, transcrita en [`src/data/ley97.ts`](../src/data/ley97.ts).
 - Cuota social (art. 168 fr. IV): por día cotizado, sólo hasta 4 UMA, de $10.75 a $6.25 según el rango, con un régimen especial en 2023 de 4.01 a 7.09 UMA (transitorio Tercero). Los montos se actualizan cada trimestre con el INPC y la actualización no se publica en el DOF: se proyectan los montos impresos con un factor editable (1 por omisión, conservador) [SUPUESTO].
 - Rango: la tabla mezcla "1.00 SM" y rangos en UMA. Desde 2019 el salario mínimo supera 1.50 UMA, así que el rango "1.01 SM a 1.50 UMA" queda vacío. Se asigna el primer rango sólo al salario igual al mínimo de la zona y los demás por veces la UMA redondeadas a dos decimales [SUPUESTO].
 - Para años anteriores a 2023 no se modela la cuota social previa a la reforma.
@@ -156,6 +168,18 @@ La herramienta **no** replica las tablas actuariales: proyecta el saldo con un r
 ## 19. Ley 97: negativa de pensión y vivienda
 
 **VERDE.** Con 60 años o más y sin las semanas requeridas, el trabajador puede retirar el saldo en una sola exhibición o seguir cotizando; con 750 semanas o más conserva la atención médica (arts. 154 y 162). El saldo de vivienda no aplicado a un crédito se transfiere a la AFORE para la pensión (Ley del INFONAVIT art. 40).
+
+El patrón aporta además 5% del salario a la subcuenta de vivienda (Ley del INFONAVIT art. 29 fr. II). Como sólo financia la pensión si nunca se usa en un crédito, esa aportación futura no se suma por omisión y se avisa; con `employerHousing: true` aparece en su propio renglón, proyectada con el rendimiento supuesto para la AFORE [SUPUESTO].
+
+## 19 bis. Ley 97: Fondo de Pensiones para el Bienestar
+
+**AMARILLO.** El decreto del 30 de abril de 2024 (transitorio Segundo, inciso c) prevé un complemento para que la pensión iguale el último salario, hasta un límite que se actualiza cada 1 de enero con la inflación estimada. Está sujeto a la suficiencia del Fondo.
+
+- **Requisitos que publica el IMSS:** primera cotización desde el 1 de julio de 1997 y sin derecho a la Ley 73; 65 años y pensión por vejez; resolución desde el 2 de mayo de 2024; sin retiro de excedentes de la cuenta; pensión menor al salario promedio de las últimas 52 semanas. Los periodos de Modalidad 40 no cuentan para ese promedio.
+- **Cálculo:** mínimo(salario diario promedio de las últimas 52 semanas x 30.4, límite) menos la pensión. Límites: $16,777.68 (2024), $17,364.90 (2025) y $17,885.85 (2026).
+- **Cómo se muestra:** aparte, como "hasta", y nunca sumado a la pensión (`bienestarComplement`). Ejemplo: 65 años, 1,200 semanas, salario de $588.35 y saldo de $400,000: pensión de $11,127.77 y complemento de hasta $6,758.07.
+- **Salario:** se pide el promedio de las últimas 52 semanas; si falta se usa el salario actual y se dice.
+- **2027:** el límite no se localizó al 23 de diciembre de 2026 [BRECHA DE DATO]; se usa el de 2026 con aviso, por un año como máximo.
 
 ## 20. Valores oficiales
 
@@ -192,3 +216,5 @@ Los criterios se citan por su número y, cuando se verificó, por su registro di
 - Criterios de la SCJN de 2024 y 2025 sobre UMA o salario mínimo en pensiones de Ley 73 y sobre el grupo del art. 167: el Semanario Judicial y el Buscador Jurídico bloquearon la consulta automatizada [BRECHA DE DATO].
 - Números de registro de 2a./J. 85/2010 y de la jurisprudencia derivada de la CT 78/2017 [BRECHA DE DATO].
 - Vigencia de la regla de los seis meses del art. 171 [BRECHA DE DATO].
+- Límite del Fondo de Pensiones para el Bienestar para 2027 [BRECHA DE DATO].
+- Suspensiones en amparo contra el acuerdo de Modalidad 40 de octubre de 2026: sólo se localizaron notas de prensa [BRECHA DE DATO].

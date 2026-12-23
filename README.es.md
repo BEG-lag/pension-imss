@@ -18,11 +18,12 @@
 # pension-imss
 
 **"¿Cuánto me tocará de pensión?": estimador riguroso de la pensión de vejez y de cesantía en edad avanzada del IMSS con los dos regímenes de la Ley del Seguro Social: la de 1973 ("Ley 73") y la vigente ("Ley 97", con la reforma de 2020).**
-Una biblioteca TypeScript sin dependencias y una aplicación web estática. Cada paso trae su fórmula y el artículo que lo sustenta, y cada punto que los tribunales o el IMSS leen distinto es una opción explícita, no una decisión silenciosa.
+Una biblioteca TypeScript sin dependencias y una aplicación web estática. Cada paso trae su fórmula y el artículo que lo sustenta, y los principales puntos que los tribunales o el IMSS leen distinto son opciones explícitas.
 
-- **Exacto al centavo.** Sin punto flotante: todas las cantidades son fracciones exactas sobre `BigInt`, redondeadas una vez por concepto con reglas documentadas.
+- **Aritmética exacta, resultado estimado.** Sin punto flotante: las cantidades son fracciones exactas sobre `BigInt`, redondeadas una vez por concepto con reglas documentadas. El monto oficial puede diferir: lo fija el IMSS con tu historial certificado.
 - **Cita sus fuentes.** Cada renglón trae su fundamento (LSS 1973, LSS 1997, decretos de 2001, 2004 y 2020) y los criterios de la SCJN en que se apoya. La UMA, el salario mínimo y el INPC traen su fuente oficial.
-- **Honesto con las zonas grises.** UMA o salario mínimo, tope de 10 o 25 veces, la regla de los seis meses y el 11% sobre la pensión mínima son opciones, cada una con su cita. Por omisión se sigue la jurisprudencia.
+- **Honesto con las zonas grises.** UMA o salario mínimo, tope de 10 o 25 veces, la regla de los seis meses y el 11% sobre la pensión mínima son opciones, cada una con su cita. Si el tope o los seis meses cambian tu pensión, el importe con el otro criterio aparece junto al resultado.
+- **Avisa antes de que uses el número.** Datos oficiales vencidos, Modalidad 40 con las reglas de octubre de 2026, derechos por vencer y capturas ambiguas se señalan junto al resultado.
 - **Las proyecciones se dicen proyecciones.** La proyección de la AFORE usa supuestos editables (rendimiento real, crecimiento del salario, plazo del retiro), nunca un pronóstico, y nunca recomienda una AFORE.
 - **Privado por diseño.** La aplicación corre completa en el navegador, funciona sin conexión y las ligas para compartir sólo llevan números.
 
@@ -111,10 +112,12 @@ Todo está tipado: `PensionInput`, `PensionResult`, `Ley73Result`, `Ley97Result`
 | `ley73.averageDailySalary` | Salario promedio diario de las últimas 250 semanas | obligatorio para Ley 73 |
 | `ley73.family` | `spouse`, `children` (menores de 16, o de 25 si estudian), `dependentParents` | ninguno |
 | `ley73.careAssistancePercent` | Ayuda asistencial del art. 166, hasta 20 | 0 |
-| `ley73.modalidad40` | `{ weeks, dailySalary }` de la continuación voluntaria (art. 218), al final del historial | ninguna |
-| `ley73.lastContributionDate` | Última baja, para revisar la conservación de derechos (art. 182) | ninguna |
+| `ley73.modalidad40` | `{ weeks, dailySalary, enrollment, lastDailySalary }` de la continuación voluntaria (art. 218). Las semanas son las últimas antes de pensionarse, sustituyen a las ordinarias y deben caber en el tiempo que falta. `enrollment`: `new` o `before-2026-10-22`; la nueva exige `lastDailySalary` | ninguna; `new` desde el 22-10-2026 |
+| `ley73.lastContributionDate` | Última baja, para revisar la conservación de derechos (art. 182) y el reingreso (art. 183) | ninguna, con aviso si `perYear` es 0 |
 | `ley97.lifetimeAverageDailySalary` | SBC promedio de toda la afiliación, actualizado con el INPC (renglón de la pensión garantizada) | obligatorio para Ley 97 |
 | `ley97.currentDailySalary` | SBC actual, para proyectar aportaciones | el promedio anterior |
+| `ley97.lastYearDailySalary` | SBC promedio de las últimas 52 semanas, sin Modalidad 40, para el complemento del Fondo de Pensiones para el Bienestar | el SBC actual, con aviso |
+| `ley97.employerHousing` | Suma la aportación patronal del 5% a vivienda, si no se usa en un crédito | `false`, con aviso |
 | `ley97.balance` | Saldos `rcv`, `housing` (vivienda) y `voluntary` | 0 |
 | `ley97.voluntaryMonthly`, `ley97.zone` | Aportación voluntaria mensual; `general` o `zlfn` | 0, `general` |
 | `ley97.assumptions` | `realReturnPercent` (3), `salaryGrowthPercent` (0), `payoutYears` (85 menos la edad, mínimo 15), `payoutRatePercent` (3), `cuotaSocialFactor` (1) | lo indicado |
@@ -131,7 +134,7 @@ npm run dev        # http://localhost:5173/pension-imss/
 npm run build:web  # sitio estático en web-dist/ (ruta base /pension-imss/)
 ```
 
-El resultado es una carpeta estática, sin servidor ni peticiones a terceros: las fuentes tipográficas van incluidas y un service worker guarda la aplicación para usarla sin conexión. La URL se actualiza mientras escribes (`?f=2026-11-17&e=58&r=60&s=1350&sp=850&sv=700&sb=900&af=650000&a=1&c=1`), así que una estimación se comparte sin nombres, CURP, NSS ni texto libre. "Imprimir o guardar PDF" genera un desglose limpio en blanco y negro. El formulario explica de dónde sale cada número (la constancia de semanas cotizadas del IMSS y el estado de cuenta de la AFORE).
+El resultado es una carpeta estática, sin servidor ni peticiones a terceros: las fuentes tipográficas van incluidas y un service worker guarda la aplicación para usarla sin conexión. La URL se actualiza mientras escribes (`?f=2026-11-17&e=58&r=60&s=1350&sp=850&sv=700&sb=900&af=650000&a=1&c=1`), así que una estimación se comparte sin nombres, CURP, NSS ni texto libre. Los números usan punto decimal y coma sólo para miles: `850,50` o `1.350` semanas dan error en su campo, no otra cifra, y una liga con datos ilegibles no calcula nada. "Imprimir o guardar PDF" genera un desglose limpio en blanco y negro. El formulario explica de dónde sale cada número (la constancia de semanas cotizadas del IMSS y el estado de cuenta de la AFORE).
 
 ## Ejemplo resuelto
 
@@ -197,14 +200,14 @@ El núcleo es una función pura, [`calculatePension`](src/calculate.ts), sobre d
 
 ## Reglas y fundamento legal
 
-El reglamento completo, con ligas, fechas de consulta (2026-11-17) y semáforo VERDE / AMARILLO / ROJO por regla, está en [`docs/reglas.md`](docs/reglas.md). Resumen:
+El reglamento completo, con ligas, fechas de consulta (2026-11-17 y 2026-12-23) y semáforo VERDE / AMARILLO / ROJO por regla, está en [`docs/reglas.md`](docs/reglas.md). Resumen:
 
 | Paso | Regla implementada | Fundamento |
 |---|---|---|
 | Quién puede elegir Ley 73 | Alta antes del 1-jul-1997; el IMSS debe calcular ambos regímenes a petición | LSS 1997 transitorios Tercero y Cuarto |
 | Requisitos Ley 73 | 500 semanas; cesantía a los 60, vejez a los 65 | LSS 1973 arts. 138, 145 |
 | Salario promedio | Promedio diario de las últimas 250 semanas (1,750 días) | LSS 1973 art. 167 |
-| Tope | 10 veces la unidad por omisión; 25 como opción | LSS 1973 art. 33; 2a./J. 85/2010, 2a./J. 164/2019, 2a./J. 14/2021; IMSS boletín 064/2020 |
+| Tope | 10 veces la unidad por omisión; 25 como opción. Si el tope influye se muestran ambos importes | LSS 1973 art. 33; 2a./J. 85/2010, 2a./J. 164/2019, 2a./J. 14/2021; IMSS boletín 064/2020 |
 | Unidad | UMA por omisión; salario mínimo como opción | Decreto de desindexación (DOF 27-01-2016); SCJN AD 1/2023 y AR 266/2022 |
 | Cuantía básica e incrementos | Tabla de 22 grupos; un incremento por cada 52 semanas después de 500, medio con 13 a 26 semanas extra | LSS 1973 art. 167 (DOF 27-12-1990) |
 | Asignaciones | Cónyuge 15%, cada hijo 10%, padres dependientes 10% cada uno; ayuda asistencial 15% o 10%; hasta 20% por cuidados | LSS 1973 arts. 164, 166 |
@@ -213,22 +216,23 @@ El reglamento completo, con ligas, fechas de consulta (2026-11-17) y semáforo V
 | Pensión mínima | Un salario mínimo mensual (x 365 / 12) | LSS 1973 art. 168; decreto 2001, Décimo Cuarto Transitorio inc. a) |
 | Incremento del 11% | x 1.11 para pensionados de 60 años o más, sin límite máximo | Decreto 2001, Décimo Cuarto Transitorio inc. b) (reformado DOF 05-01-2004); CT 78/2017 |
 | Aguinaldo | Una mensualidad al año | LSS 1973 art. 167, último párrafo |
-| Modalidad 40 | Semanas al final; salario hasta 25 UMA; cuota 2% + CyV patronal + 1.125% + 2.375% + 1.425% | LSS 1997 arts. 218, 28, 168, 147, 25 |
-| Conservación de derechos | Una cuarta parte de las semanas en días (redondeo del IMSS), mínimo 12 meses | LSS 1973 arts. 182, 183; procedimiento IMSS 9220-003-330 |
+| Modalidad 40 | Últimas semanas antes de pensionarse. Inscripción nueva desde el 22-10-2026: salario entre el último registrado y ese más una UMA (medida temporal); anterior: hasta 25 UMA. Cuota 2% + CyV patronal + 1.125% + 2.375% + 1.425% | LSS 1997 arts. 218, 28, 168, 147, 25; ACDO.AS2.HCT.101026/302.P.DG (DOF 21-10-2026) |
+| Conservación de derechos | Una cuarta parte de las semanas en días (redondeo del IMSS), mínimo 12 meses; al reingresar, 26 o 52 semanas nuevas según la interrupción | LSS 1973 arts. 182, 183; procedimiento IMSS 9220-003-330 |
 | Requisitos Ley 97 | 60 (cesantía) o 65 (vejez); 750 semanas en 2021 y 25 más por año hasta 1,000 en 2031 | LSS 1997 arts. 154, 162; decreto 2020 transitorio Cuarto |
 | Aportaciones | Retiro 2%; CyV patronal por rango 2023-2030; trabajador 1.125%; cuota social hasta 4 UMA | LSS 1997 art. 168; decreto 2020 transitorios Segundo y Tercero |
 | Pensión | Retiro programado (proyección) o pensión garantizada, la mayor | LSS 1997 arts. 157, 170 a 172, 194 |
 | Pensión garantizada | Tabla del art. 170 por renglón de salario, edad y columna de semanas, actualizada con el INPC | LSS 1997 art. 170; decreto 2020 transitorio Cuarto |
+| Fondo de Pensiones para el Bienestar | Aparte de la pensión y nunca sumado: hasta el menor entre el salario mensual de las últimas 52 semanas (x 30.4) y $17,885.85 (2026), menos la pensión. Sólo vejez, 65 años, primera cotización desde el 1-jul-1997 | Decreto DOF 30-04-2024, transitorio Segundo c); [IMSS](https://www.imss.gob.mx/pensiones/fondo-pensiones-bienestar) |
 | Negativa de pensión | Retiro del saldo en una exhibición; atención médica con 750 semanas | LSS 1997 arts. 154, 162 |
-| Vivienda | El saldo de vivienda no usado financia la pensión | Ley del INFONAVIT art. 40 |
+| Vivienda | El saldo de vivienda no usado financia la pensión; la aportación patronal futura del 5% es opcional | Ley del INFONAVIT arts. 29 fr. II y 40 |
 
 ## Puntos debatibles, expuestos como opciones
 
 | Punto | Por omisión | Alternativa | Por qué es debatible |
 |---|---|---|---|
 | Unidad del grupo del art. 167 y del tope (`unit`) | **UMA**: la Segunda Sala de la SCJN resolvió en el amparo directo 1/2023 (19-04-2023, precedente obligatorio) que el tope de diez veces del art. 33 se cuantifica en UMA, siguiendo el AR 266/2022 | `minimum-wage`: texto literal de los arts. 33 y 167 | La desindexación de 2016 convirtió las referencias al salario mínimo en UMA. La SCJN resolvió sobre el tope; usar la misma unidad para el grupo es la lectura de esta herramienta, señalada en el reglamento. Con salarios mínimos el grupo baja y la cuantía básica sube. |
-| Tope del salario promedio (`capTimes`) | **10 veces**: art. 33 LSS 1973; 2a./J. 85/2010, 2a./J. 164/2019 (10a.), 2a./J. 14/2021 (11a.) | `25`: criterio administrativo del IMSS (Consejo Técnico, boletín 064/2020) | Los tribunales aplican 10; el IMSS otorga con 25 y puede ajustar en juicio. Define si la Modalidad 40 por encima de 10 UMA sirve. |
-| Edad para la tabla de cesantía (`ageRounding`) | Años cumplidos | `six-month-rule`: el art. 171 de 1973 suma un año cuando la edad excede en seis meses | El procedimiento vigente del IMSS habla de años cumplidos; no se verificó si el párrafo de 1973 sigue aplicándose. |
+| Tope del salario promedio (`capTimes`) | **10 veces**: art. 33 LSS 1973; 2a./J. 85/2010, 2a./J. 164/2019 (10a.), 2a./J. 14/2021 (11a.) | `25`: criterio administrativo del IMSS (Consejo Técnico, boletín 064/2020) | Los tribunales aplican 10; el IMSS otorga con 25 y puede ajustar en juicio. Define si la Modalidad 40 por encima de 10 UMA sirve. Si el tope influye se muestran ambos importes. |
+| Edad para la tabla de cesantía (`ageRounding`) | Años cumplidos | `six-month-rule`: el art. 171 de 1973 suma un año cuando la edad excede en seis meses | El procedimiento vigente del IMSS habla de años cumplidos; no se verificó si el párrafo de 1973 sigue aplicándose. Desde los seis meses se muestran ambos importes. |
 | 11% sobre la pensión mínima (`elevenPercentOnMinimum`) | Se aplica (práctica del IMSS: 1 salario mínimo x 1.11 = $10,636.54 al mes en 2026) | No se aplica (lectura literal del decreto de 2004: los incrementos a y b no se suman) | El decreto eleva las pensiones bajas a un salario mínimo (a) y multiplica las demás por 1.11 (b). |
 | Supuestos de la proyección AFORE | 3% de rendimiento real, salario constante en términos reales, retiro programado hasta los 85 al 3% real, cuota social impresa | Cualquier valor | Son proyecciones, no ley. Se muestran como estimación, nunca como asesoría de inversión. |
 
@@ -255,6 +259,7 @@ Verificados contra su publicación oficial el 2026-11-17 (el salario mínimo de 
 | Salario mínimo general 2016 a 2025 | $73.04, $80.04 ($88.36 desde el 1-dic-2017), $88.36, $102.68, $123.22, $141.70, $172.87, $207.44, $248.93, $278.80 | años calendario | Tablas de CONASAMI, ver [`docs/reglas.md`](docs/reglas.md) |
 | INPC diciembre 2019 / diciembre 2025 | 105.934 / 143.042 | | [INEGI](https://www.inegi.org.mx/contenidos/saladeprensa/boletines/2026/inpc/inpc_2q2026_01.pdf) |
 | Factor de actualización de la pensión garantizada | 143.042 / 105.934 = 1.350294 | 2026-02-01 a 2027-01-31 | derivado del INPC [ESTIMADO] |
+| Límite del Fondo de Pensiones para el Bienestar | 2024: $16,777.68; 2025: $17,364.90; 2026: $17,885.85 al mes. 2027: no localizado [BRECHA DE DATO] | año calendario | [IMSS](https://www.imss.gob.mx/pensiones/fondo-pensiones-bienestar) |
 | Ley del Seguro Social | texto vigente, última reforma DOF 15-01-2026 | | [Cámara de Diputados](https://www.diputados.gob.mx/LeyesBiblio/pdf/LSS.pdf) |
 
 Todo importe está en pesos de la fecha del cálculo. Una pensión futura se estima en pesos constantes: el salario mínimo, la UMA y la pensión garantizada se mantienen en su valor real actual.
@@ -264,9 +269,11 @@ Todo importe está en pesos de la fecha del cálculo. Una pensión futura se est
 - **Sólo vejez y cesantía en edad avanzada.** No se modelan invalidez, riesgos de trabajo, viudez, orfandad ni ascendientes, ni la portabilidad con el ISSSTE (art. 170, tercer párrafo) ni regímenes especiales.
 - **El promedio de 250 semanas es una entrada.** La herramienta no lee la constancia de semanas cotizadas ni aplica los topes por periodo de cada fecha; topa el promedio.
 - **Fuentes de la Ley 73:** la ley de 1973 está abrogada y la Cámara de Diputados no publica su texto final compilado. Los arts. 164, 168, 169 y 171 siguen el texto de 1973 y la reforma de 1990; no se localizaron cambios posteriores (ver [`docs/reglas.md`](docs/reglas.md), sección 22).
-- **La Ley 97 es una proyección.** El retiro programado es una anualidad con tus supuestos, no las tablas de la CNSF del art. 194; la renta vitalicia requiere cotizaciones de aseguradoras y no se calcula. Las cuotas patronales siguen el año calendario de cada año proyectado.
+- **La Ley 97 es una proyección.** El retiro programado es una anualidad con tus supuestos, no las tablas de la CNSF del art. 194; la renta vitalicia requiere cotizaciones de aseguradoras y no se calcula. La cuota patronal de cada periodo de doce meses se pondera por los días de cada año calendario; cambia el 1 de enero.
 - **Actualizaciones de la cuota social y de la pensión garantizada:** las actualizaciones trimestrales de la cuota social no se publican; la pensión garantizada usa un factor INPC derivado de índices oficiales (cargado para febrero de 2026 a enero de 2027).
-- **Modalidad 40** muestra su efecto en el promedio y las semanas y el costo del año del cálculo; los requisitos (52 semanas en los últimos cinco años, plazo de cinco años) son nota, no validación.
+- **Modalidad 40** revisa el salario permitido, que las semanas quepan antes del retiro y, con fecha de baja, el plazo de cinco años. Las 52 semanas en los últimos cinco años son nota, no validación. El límite de octubre de 2026 es temporal y la prensa reporta suspensiones en amparo, sin confirmar. En la Ley 97 no se proyecta su efecto (se avisa).
+- **Fondo de Pensiones para el Bienestar:** es un máximo si se cumplen todos los requisitos del IMSS, que la herramienta no puede comprobar, y depende de la suficiencia del Fondo. El límite de 2027 no se localizó: se usa el de 2026 con aviso.
+- **Aportación patronal a vivienda (5%):** no se suma salvo que lo pidas, y se proyecta con el rendimiento supuesto para la AFORE, no con el del INFONAVIT.
 - **No incluye:** ISR de las pensiones, la subcuenta de retiro que se entrega con la Ley 73 (SAR 92 y retiro 97), la pensión anticipada del art. 158 ni el fin de las asignaciones cuando los hijos cumplen 16 o 25 años (la estimación es a la fecha de pensión).
 
 ## Desarrollo
@@ -280,7 +287,7 @@ npm run readme:sync  # reescribe los bloques de ejemplo de ambos README
 npm run build:web && npm run screenshots   # revisiones en navegador sin interfaz + capturas
 ```
 
-- **Pruebas** ([`test/`](test)): 92 pruebas en 8 archivos, con 100% de cobertura de líneas. Incluyen siete ejemplos resueltos a mano con la aritmética en comentarios, revisiones de integridad de cada tabla transcrita (por ejemplo, el renglón de 65 años de la pensión garantizada es igual al de 60 recorrido dos columnas), casos límite (cada opción, ambos idiomas, fechas fuera de las tablas, entradas inválidas), pruebas de propiedades con [fast-check](https://fast-check.dev) (las tablas cuadran, se respeta la mínima, más semanas o pensionarse después nunca bajan la pensión, y una prueba que fija que la tabla del art. 167 de 1990 no es monótona en los cambios de grupo), la prueba de desfase del README y el estado de la URL. Los umbrales de cobertura se exigen en CI.
+- **Pruebas** ([`test/`](test)): 158 pruebas en 15 archivos, con 100% de cobertura de líneas de la biblioteca. Los archivos `fix-*.test.ts` fijan, con importes, las fallas que corrigió la auditoría del 2026-12-23. Incluyen siete ejemplos resueltos a mano con la aritmética en comentarios, revisiones de integridad de cada tabla transcrita (por ejemplo, el renglón de 65 años de la pensión garantizada es igual al de 60 recorrido dos columnas), casos límite (cada opción, ambos idiomas, fechas fuera de las tablas, entradas inválidas), pruebas de propiedades con [fast-check](https://fast-check.dev) (las tablas cuadran, se respeta la mínima, más semanas o pensionarse después nunca bajan la pensión, y una prueba que fija que la tabla del art. 167 de 1990 no es monótona en los cambios de grupo), la prueba de desfase del README y el estado de la URL. Los umbrales de cobertura se exigen en CI.
 - **Revisiones en navegador** ([`scripts/screenshots.ts`](scripts/screenshots.ts)): sin errores de consola, sin desplazamiento horizontal a 390 px, todo control etiquetado, teclado en la casilla de Ley 73 y en los botones de zona, ligas compartidas que restauran el formulario y vista de impresión sin el formulario.
 - **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): tipos, lint, revisión de guiones largos, pruebas con cobertura y build en Node 22 y 24. [`pages.yml`](.github/workflows/pages.yml) publica la aplicación en GitHub Pages.
 
