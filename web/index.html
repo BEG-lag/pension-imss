@@ -89,7 +89,7 @@
                 <input type="text" inputmode="numeric" id="retireMonths" name="retireMonths" placeholder="0" />
               </label>
             </div>
-            <p class="hint" id="retire-hint" data-i18n="form.retire.hint">Cesantía desde los 60, vejez a los 65.</p>
+            <p class="hint" id="retire-hint" data-i18n="form.retire.hint">Cesantía desde los 60, vejez a los 65. Con los meses de tu edad, las fechas son más precisas.</p>
             <p class="error" id="error-you" role="alert" hidden></p>
             <label class="check">
               <input type="checkbox" id="before97" name="before97" aria-describedby="before97-hint" />
@@ -286,7 +286,7 @@
               </p>
               <div class="grid-2">
                 <label class="field">
-                  <span data-i18n="form.realReturn">Rendimiento real anual (%)</span>
+                  <span data-i18n="form.realReturn">Rendimiento real anual, neto de comisiones (%)</span>
                   <input type="text" inputmode="decimal" id="realReturn" name="realReturn" />
                 </label>
                 <label class="field">
@@ -305,7 +305,7 @@
                 <label class="field">
                   <span data-i18n="form.csFactor">Factor de actualización de la cuota social</span>
                   <input type="text" inputmode="decimal" id="csFactor" name="csFactor" aria-describedby="cs-hint" />
-                  <small class="hint" id="cs-hint" data-i18n="form.csFactor.hint">1 usa los montos impresos en 2020 (conservador).</small>
+                  <small class="hint" id="cs-hint" data-i18n="form.csFactor.hint">1 usa los montos impresos en 2020 (conservador). De 1 a 3, con punto decimal.</small>
                 </label>
               </div>
             </details>
@@ -318,11 +318,13 @@
             </p>
             <div class="stack">
               <label class="field">
-                <span data-i18n="form.unit">Unidad para el grupo y el tope (Ley 73)</span>
-                <select id="unit" name="unit">
-                  <option value="uma" data-i18n="unit.uma">UMA (SCJN, por omisión)</option>
-                  <option value="minimum-wage" data-i18n="unit.mw">Salario mínimo (texto de la ley)</option>
+                <span data-i18n="form.unit">Unidad del tope (art. 33) y del grupo de salario (art. 167)</span>
+                <select id="unit" name="unit" aria-describedby="unit-hint">
+                  <option value="uma" data-i18n="unit.uma">UMA en ambos (por omisión)</option>
+                  <option value="group-minimum-wage" data-i18n="unit.group">Tope en UMA, grupo en salarios mínimos</option>
+                  <option value="minimum-wage" data-i18n="unit.mw">Salario mínimo en ambos (texto de la ley)</option>
                 </select>
+                <small class="hint" id="unit-hint" data-i18n="form.unit.hint">La Segunda Sala de la SCJN resolvió que el tope se mide en UMA (amparo directo 1/2023). Esa sentencia no menciona el grupo: usar ahí la UMA es una interpretación de esta herramienta [SUPUESTO]. El resultado muestra los importes.</small>
               </label>
               <label class="field">
                 <span data-i18n="form.cap">Tope del salario promedio (Ley 73)</span>
@@ -340,7 +342,7 @@
               </label>
               <label class="check">
                 <input type="checkbox" id="eleven" name="eleven" />
-                <span data-i18n="form.eleven">Aplicar el 11% también sobre la pensión mínima (práctica del IMSS)</span>
+                <span data-i18n="form.eleven">Aplicar el 11% también sobre la pensión mínima (criterio por validar)</span>
               </label>
               <label class="field">
                 <span data-i18n="form.asOf">Fecha del cálculo</span>
@@ -353,7 +355,7 @@
                   <input type="text" inputmode="decimal" id="uma" name="uma" />
                 </label>
                 <label class="field">
-                  <span data-i18n="form.mw">Salario mínimo diario (manual)</span>
+                  <span data-i18n="form.mw">Salario mínimo general diario (manual)</span>
                   <input type="text" inputmode="decimal" id="mw" name="mw" />
                 </label>
                 <label class="field">
@@ -387,7 +389,7 @@
             <a href="https://pivotek.mx" rel="noopener">Benjamín Esponda García</a>
           </p>
           <p class="muted" data-i18n="footer.role">Abogado mexicano que construye herramientas legales con IA.</p>
-          <p class="muted"><span data-i18n="footer.license">Código abierto bajo licencia MIT.</span> <span data-i18n="footer.privacy">Sin cookies, sin analítica, sin servidor.</span></p>
+          <p class="muted"><span data-i18n="footer.license">Código abierto bajo licencia MIT.</span> <span data-i18n="footer.privacy">Sin cookies ni analítica. Tus datos quedan en la dirección de la página después de #, parte que el navegador no envía; quien reciba la liga sí los ve.</span></p>
           <p class="muted"><span data-i18n="footer.cc">¿Eres abogado? Con Criterio trae esto y más para tu práctica:</span> <a href="https://concriterio.mx" rel="noopener">concriterio.mx</a></p>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import type { LineItem, Locale, Notice, PensionResult, RegimeResult } from '../../src/index.ts';
-import type { Ley73Result, Ley97Result } from '../../src/types.ts';
+import type { Ley73ReadingCode, Ley73Result, Ley97Result } from '../../src/types.ts';
 import { t, type UiKey } from './i18n.ts';
 import type { FormState } from './state.ts';
 
@@ -89,6 +89,15 @@ function readingName(a: Ley73Result['alternatives'][number], r: Ley73Result, loc
   return r.notices.some((n) => n.code === 'reading-cap') ? cap : age;
 }
 
+const OTHER_READING: Record<Ley73ReadingCode, UiKey> = {
+  'unit-uma': 'reading.unitUma',
+  'group-minimum-wage': 'reading.groupMw',
+  'unit-minimum-wage': 'reading.unitMw',
+  'minimum-with-11': 'reading.with11',
+  'minimum-without-11': 'reading.without11',
+  'limit-after-age': 'reading.limitAfter',
+};
+
 /** Warnings go next to the amounts, before the breakdown, each with the regime it belongs to. */
 function warningList(r: PensionResult, locale: Locale): HTMLElement | null {
   const of = (notices: readonly Notice[] | undefined, regime?: UiKey): Notice[] =>
@@ -124,7 +133,13 @@ function headline(r: RegimeResult, locale: Locale): HTMLElement {
     main = h('p', { class: 'total muted-total', id: `total-${r.regime}` }, t(locale, 'result.noPension'));
   }
   const fpb = r.regime === 'ley97' ? (r as Ley97Result).bienestarComplement : null;
-  const readings = r.regime === 'ley73' ? (r as Ley73Result).alternatives : [];
+  const r73 = r.regime === 'ley73' ? (r as Ley73Result) : null;
+  const readings = r73
+    ? [
+        ...r73.otherReadings.map((o) => ({ amount: o.monthlyPension.formatted, name: t(locale, OTHER_READING[o.code]) })),
+        ...r73.alternatives.map((a) => ({ amount: a.monthlyPension.formatted, name: readingName(a, r73, locale) })),
+      ]
+    : [];
   return h(
     'div',
     { class: `card card-${r.regime}` },
@@ -132,7 +147,7 @@ function headline(r: RegimeResult, locale: Locale): HTMLElement {
     main,
     sub,
     fpb && h('p', { class: 'card-sub' }, `${t(locale, 'result.fpb')} ${fpb.upTo.formatted} ${t(locale, 'result.fpbTail')}`),
-    ...readings.map((a) => h('p', { class: 'card-sub' }, `${t(locale, 'result.reading')}: ${a.monthlyPension.formatted} (${readingName(a, r as Ley73Result, locale)})`)),
+    ...readings.map((o) => h('p', { class: 'card-sub' }, `${t(locale, 'result.reading')}: ${o.amount} (${o.name})`)),
   );
 }
 
@@ -145,6 +160,7 @@ function requirementsLine(r: RegimeResult, locale: Locale): HTMLElement {
     h('strong', {}, `${t(locale, 'result.requirements')}: `),
     `${int(q.weeksAtRetirement)} / ${int(q.weeksRequired)} ${t(locale, 'result.weeksWord')} (${ok(q.weeksAtRetirement >= q.weeksRequired)}) · `,
     `${String(q.ageAtRetirement)} / ${String(q.ageRequired)} ${t(locale, 'result.yearsWord')} (${ok(q.ageAtRetirement >= q.ageRequired)})`,
+    r.kind === 'cesantia' && ` · ${t(locale, r.regime === 'ley73' ? 'result.unemployed73' : 'result.unemployed97')}`,
   );
 }
 

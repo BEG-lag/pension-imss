@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 describe('service worker', () => {
   it('deletes only its own old caches when it activates', async () => {
-    const stores = ['pension-imss-dev', 'pension-imss-abc123', 'finiquito-mx-1', 'plazos-mx-v2'];
+    const stores = ['pension-imss-r2-dev', 'pension-imss-abc123', 'finiquito-mx-1', 'plazos-mx-v2'];
     const handlers: Record<string, (e: { waitUntil: (p: Promise<unknown>) => void }) => void> = {};
     runInNewContext(readFileSync(new URL('../web/public/sw.js', import.meta.url), 'utf8'), {
       self: {
@@ -16,7 +16,7 @@ describe('service worker', () => {
           handlers[name] = fn;
         },
         skipWaiting: () => Promise.resolve(),
-        clients: { claim: () => Promise.resolve() },
+        clients: { claim: () => Promise.resolve(), matchAll: () => Promise.resolve([]) },
       },
       caches: {
         keys: () => Promise.resolve([...stores]),
@@ -30,6 +30,6 @@ describe('service worker', () => {
       },
     });
     await done;
-    expect(stores).toEqual(['pension-imss-dev', 'finiquito-mx-1', 'plazos-mx-v2']);
+    expect(stores).toEqual(['pension-imss-r2-dev', 'finiquito-mx-1', 'plazos-mx-v2']);
   });
 });

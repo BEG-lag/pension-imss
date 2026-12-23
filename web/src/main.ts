@@ -26,7 +26,10 @@ import {
   emptyState,
   encodeState,
   exampleState,
+  isExample,
   linkProblems,
+  linkState,
+  pageUrl,
   regimesOf,
   toInput,
   type FormState,
@@ -54,11 +57,11 @@ function announce(text: string): void {
 }
 
 const today = defaultAsOf();
-let locale: Locale = decodeLocale(location.search);
-const fromUrl = decodeState(location.search, today);
-let state: FormState = fromUrl ?? exampleState(today);
-let showingExample = fromUrl === null;
-let badLink = fromUrl === null ? [] : linkProblems(location.search);
+// Filled in by load(), from the address.
+let locale: Locale = 'es';
+let state: FormState = exampleState(today);
+let showingExample = true;
+let badLink: string[] = [];
 
 // ------------------------------------------------------------------ i18n
 
@@ -126,7 +129,7 @@ function readForm(): FormState {
     eleven: input('eleven').checked,
     zone: zone === 'zlfn' ? 'zlfn' : 'general',
     m40Enrollment: select('m40Enrollment').value === 'before-2026-10-22' ? 'before-2026-10-22' : 'new',
-    unit: select('unit').value === 'minimum-wage' ? 'minimum-wage' : 'uma',
+    unit: (['group-minimum-wage', 'minimum-wage'] as const).find((u) => u === select('unit').value) ?? 'uma',
     cap: select('cap').value === '25' ? '25' : '10',
     ageRounding: select('ageRounding').value === 'six-month-rule' ? 'six-month-rule' : 'completed-years',
   };
@@ -146,6 +149,12 @@ const ERRORS: { prefix: string; box: string; key: UiKey; inputs: string[] }[] = 
   { prefix: 'ley73.lastContributionDate', box: 'error-m40', key: 'error.baja', inputs: ['baja'] },
   { prefix: 'ley73.averageDailySalary', box: 'error-ley73', key: 'error.avg73', inputs: ['avg73'] },
   { prefix: 'ley97.lifetimeAverageDailySalary', box: 'error-ley97', key: 'error.lifetime', inputs: ['lifetime'] },
+  { prefix: 'ley97.assumptions.cuotaSocialFactor', box: 'error-ley97', key: 'error.factor', inputs: ['csFactor'] },
+  { prefix: 'ley97.assumptions.realReturnPercent', box: 'error-ley97', key: 'error.rates', inputs: ['realReturn'] },
+  { prefix: 'ley97.assumptions.salaryGrowthPercent', box: 'error-ley97', key: 'error.rates', inputs: ['growth'] },
+  { prefix: 'ley97.assumptions.payoutRatePercent', box: 'error-ley97', key: 'error.rates', inputs: ['payoutRate'] },
+  { prefix: 'ley97.assumptions.payoutYears', box: 'error-ley97', key: 'error.rates', inputs: ['payoutYears'] },
+  { prefix: 'indicators.guaranteedPensionFactor', box: 'error-general', key: 'error.factor', inputs: ['pgFactor'] },
   { prefix: 'indicators', box: 'error-general', key: 'error.indicators', inputs: ['uma', 'mw'] },
 ];
 const BOXES = ['error-you', 'error-weeks', 'error-ley73', 'error-m40', 'error-ley97', 'error-general'];
@@ -221,15 +230,14 @@ function update(): void {
     resultBody.replaceChildren();
     return;
   }
+  // The address always follows the form, behind "#", which the browser does not
+  // send. What could not be read goes as typed: a reload shows it with its error.
+  history.replaceState(null, '', pageUrl(location.pathname, encodeState(errors.length > 0 ? state : clean, locale)));
   if (unreadable.length > 0) {
     showUnreadable(unreadable);
     resultBody.replaceChildren();
     return;
   }
-
-  // The URL follows the form only once everything in it could be read: a
-  // reload must not turn a bad value into a missing one.
-  history.replaceState(null, '', `${location.pathname}?${encodeState(clean, locale)}${location.hash}`);
 
   const regimes = regimesOf(clean);
   if (!clean.age || !clean.retire || !clean.weeks || (!regimes.ley73 && !regimes.ley97)) {
@@ -283,6 +291,14 @@ $('#lang', HTMLButtonElement).addEventListener('click', () => {
   update();
 });
 
+// "#" holds the data, so the skip link moves the focus without touching the address.
+$('a.skip', HTMLAnchorElement).addEventListener('click', (e) => {
+  e.preventDefault();
+  const result = $('#result', HTMLElement);
+  result.focus();
+  result.scrollIntoView();
+});
+
 resultBody.addEventListener('click', (e) => {
   const target = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-action]');
   if (!target) return;
@@ -311,9 +327,26 @@ window.addEventListener('afterprint', () => {
 
 // ------------------------------------------------------------------ boot
 
-writeForm(state);
-applyI18n();
-update();
+function load(): void {
+  const link = linkState(location.hash, location.search);
+  const fromLink = decodeState(link, today);
+  locale = decodeLocale(link);
+  state = fromLink ?? exampleState(today);
+  showingExample = isExample(state);
+  badLink = fromLink === null ? [] : linkProblems(link);
+  // A link with errors is kept as it came, but out of the part that is sent.
+  if (badLink.length > 0) history.replaceState(null, '', pageUrl(location.pathname, link));
+  writeForm(state);
+  applyI18n();
+  update();
+}
+
+load();
+// Opening another link in the same tab only changes what follows "#".
+window.addEventListener('hashchange', () => {
+  if (location.hash.includes('=')) load();
+  else update();
+});
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

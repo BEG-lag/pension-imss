@@ -1,9 +1,9 @@
 /**
- * Form state <-> URL query string <-> library input.
+ * Form state <-> address of the page <-> library input.
  *
- * The query string only ever carries dates, numbers and short enum codes.
- * No names, no CURP or NSS, no free text: a shared link reveals nothing
- * personal beyond the numbers typed in.
+ * The state goes after "#", the part of the address the browser does not send
+ * to the server. It carries what the form asks for (dates, numbers and short
+ * codes; no names, no CURP or NSS), and whoever gets the link sees it.
  */
 import { parseISODate } from '../../src/dates.ts';
 import { MINIMUM_WAGES, UMA_VALUES, type Locale, type Modalidad40Enrollment, type PensionInput, type Zone } from '../../src/index.ts';
@@ -44,7 +44,8 @@ export interface FormState {
   payoutRate: string;
   csFactor: string;
   // Options and overrides
-  unit: 'uma' | 'minimum-wage';
+  /** Unit of the cap and of the art. 167 group: both in UMA, only the cap in UMA, or both in minimum wages. */
+  unit: 'uma' | 'group-minimum-wage' | 'minimum-wage';
   cap: '10' | '25';
   ageRounding: 'completed-years' | 'six-month-rule';
   eleven: boolean;
@@ -117,6 +118,11 @@ export function exampleState(asOf: string): FormState {
   return { ...EXAMPLE, asOf };
 }
 
+/** Whether these are the sample figures, on any date: a reload of the sample is still the sample. */
+export function isExample(s: FormState): boolean {
+  return encodeState(s, 'es') === encodeState(exampleState(s.asOf), 'es');
+}
+
 export function emptyState(asOf: string): FormState {
   return {
     ...EXAMPLE,
@@ -140,20 +146,22 @@ export type NumberKind = 'integer' | 'money' | 'decimal';
 
 /**
  * Reads a number typed by a person: decimal point, optional commas every
- * three digits, optional "$" or "%". Returns null when the text can be read
- * in two ways ("850,50", or "1.350" as pesos or weeks) instead of guessing.
+ * three digits in pesos and weeks, optional "$" or "%". Returns null when the
+ * text can be read in two ways ("850,50", "1.350" as pesos or weeks, "1,350"
+ * as a factor) instead of guessing.
  */
 export function readNumber(raw: string, kind: NumberKind): string | null {
   const text = raw.trim().replace(/^\$\s*/, '').replace(/\s*%$/, '');
   if (text === '') return '';
   if (!/^(\d{1,10}|\d{1,3}(,\d{3}){1,3})(\.\d{1,6})?$/.test(text)) return null;
+  if (kind === 'decimal' && text.includes(',')) return null;
   const decimals = text.split('.')[1]?.length ?? 0;
   if (kind === 'integer' && decimals > 0) return null;
   if (kind === 'money' && decimals === 3) return null;
   return text.replace(/,/g, '');
 }
 
-/** Query keys. Short, stable, documented in the README. */
+/** Keys of a link. Short, stable, documented in the README. */
 const K = {
   asOf: 'f',
   age: 'e',
@@ -260,13 +268,24 @@ const CODES: readonly (readonly [string, readonly string[]])[] = [
   [K.employerHousing, ['1']],
   [K.m40Enrollment, ['a']],
   [K.zone, ['n']],
-  [K.unit, ['s']],
+  [K.unit, ['s', 'g']],
   [K.cap, ['25']],
   [K.ageRounding, ['6']],
   [K.eleven, ['0']],
 ];
 
-/** Query keys of a link whose date or code cannot be read: the page says so instead of dropping them. */
+/** The part of the address that holds the state: after "#", or after "?" in links made before 2026-12-23. */
+export function linkState(hash: string, search: string): string {
+  const h = hash.replace(/^#/, '');
+  return h.includes('=') ? h : search.replace(/^\?/, '');
+}
+
+/** Address of the page with the state behind "#" and no query string. */
+export function pageUrl(pathname: string, state: string): string {
+  return `${pathname}#${state}`;
+}
+
+/** Keys of a link whose date or code cannot be read: the page says so instead of dropping them. */
 export function linkProblems(search: string): string[] {
   const p = new URLSearchParams(search);
   return [
@@ -276,12 +295,12 @@ export function linkProblems(search: string): string[] {
 }
 
 /**
- * Reads a state from a query string. Returns null when there is nothing to
- * read. Numbers are kept as written: `cleanState` tells which ones are wrong.
+ * Reads a state from a link (see `linkState`). Returns null when there is
+ * nothing to read. Numbers are kept as written: `cleanState` tells which ones are wrong.
  */
 export function decodeState(search: string, fallbackAsOf: string): FormState | null {
   const p = new URLSearchParams(search);
-  if (!p.has(K.age) && !p.has(K.weeks)) return null;
+  if (!Object.values(K).some((k) => p.has(k))) return null;
   const text = Object.fromEntries(
     TEXT_KEYS.map((k) => [k, p.has(K[k]) ? (p.get(K[k]) ?? '').slice(0, 24) : (TEXT_DEFAULTS[k] ?? '')]),
   ) as Record<TextKey, string>;
@@ -294,14 +313,14 @@ export function decodeState(search: string, fallbackAsOf: string): FormState | n
     baja: date(p.get(K.baja)),
     m40Enrollment: p.get(K.m40Enrollment) === 'a' ? 'before-2026-10-22' : 'new',
     zone: p.get(K.zone) === 'n' ? 'zlfn' : 'general',
-    unit: p.get(K.unit) === 's' ? 'minimum-wage' : 'uma',
+    unit: p.get(K.unit) === 's' ? 'minimum-wage' : p.get(K.unit) === 'g' ? 'group-minimum-wage' : 'uma',
     cap: p.get(K.cap) === '25' ? '25' : '10',
     ageRounding: p.get(K.ageRounding) === '6' ? 'six-month-rule' : 'completed-years',
     eleven: p.get(K.eleven) !== '0',
   };
 }
 
-/** Writes a state (and language) as a compact query string. Defaults are omitted. */
+/** Writes a state (and language) in the compact form of a link. Defaults are omitted. */
 export function encodeState(s: FormState, locale: Locale): string {
   const p = new URLSearchParams();
   const set = (k: string, v: string, def = ''): void => {
@@ -315,7 +334,7 @@ export function encodeState(s: FormState, locale: Locale): string {
   set(K.baja, s.baja);
   set(K.m40Enrollment, s.m40Enrollment === 'before-2026-10-22' ? 'a' : '');
   set(K.zone, s.zone === 'zlfn' ? 'n' : '');
-  set(K.unit, s.unit === 'minimum-wage' ? 's' : '');
+  set(K.unit, { uma: '', 'group-minimum-wage': 'g', 'minimum-wage': 's' }[s.unit]);
   set(K.cap, s.cap === '25' ? '25' : '');
   set(K.ageRounding, s.ageRounding === 'six-month-rule' ? '6' : '');
   set(K.eleven, s.eleven ? '' : '0');
@@ -341,7 +360,8 @@ export function toInput(s: FormState): PensionInput {
   };
   return {
     asOf: s.asOf,
-    currentAge: { years: int(s.age, 0), months: int(s.ageMonths, 0) },
+    // Months left blank are unknown, not zero: the birthday is then less certain.
+    currentAge: { years: int(s.age, 0), ...(opt(s.ageMonths) && { months: int(s.ageMonths, 0) }) },
     retirementAge: { years: int(s.retire, 0), months: int(s.retireMonths, 0) },
     weeks: { current: s.weeks.trim() === '' ? '0' : s.weeks.trim(), perYear: s.perYear.trim() === '' ? '0' : s.perYear.trim() },
     registeredBefore1997: s.before97,
@@ -350,9 +370,10 @@ export function toInput(s: FormState): PensionInput {
         averageDailySalary: s.avg73.trim(),
         family: { spouse: s.spouse, children: int(s.children, 0), dependentParents: int(s.parents, 0) },
         ...(opt(s.care) && { careAssistancePercent: s.care }),
-        ...(opt(s.m40Weeks) && {
+        // Without the weeks nothing is computed, but the library says the rest was ignored.
+        ...((opt(s.m40Weeks) ?? opt(s.m40Last) ?? (s.m40Enrollment !== 'new' || undefined)) && {
           modalidad40: {
-            weeks: s.m40Weeks,
+            weeks: s.m40Weeks.trim() === '' ? '0' : s.m40Weeks,
             dailySalary: s.m40Salary.trim() === '' ? '0' : s.m40Salary.trim(),
             enrollment: s.m40Enrollment,
             ...(opt(s.m40Last) && { lastDailySalary: s.m40Last }),
@@ -385,7 +406,8 @@ export function toInput(s: FormState): PensionInput {
     }),
     options: {
       ley73: {
-        unit: s.unit,
+        unit: s.unit === 'minimum-wage' ? 'minimum-wage' : 'uma',
+        groupUnit: s.unit === 'uma' ? 'uma' : 'minimum-wage',
         capTimes: s.cap === '25' ? 25 : 10,
         ageRounding: s.ageRounding,
         elevenPercentOnMinimum: s.eleven,
