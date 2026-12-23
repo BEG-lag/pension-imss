@@ -1224,6 +1224,38 @@ fieldset[hidden] {
 }
 
 /* ------------------------------------------------------------------ print / PDF */
+/* Aviso temporal de revisión (23-12-2026). Se retira al publicar las correcciones. */
+.revision {
+  margin-bottom: 1.6rem;
+}
+
+.revision-caja {
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--amber);
+  border-left-width: 5px;
+  border-radius: var(--radius);
+  background: rgb(255 182 72 / 0.08);
+}
+
+.revision-caja h2 {
+  margin: 0 0 0.5rem;
+  font: 600 1.1rem/1.35 var(--sans);
+  letter-spacing: 0;
+  color: var(--amber);
+}
+
+.revision-caja p {
+  margin: 0 0 0.6rem;
+}
+
+.revision-caja ul {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.93rem;
+}
+
 @media print {
   @page {
     margin: 14mm;
@@ -1267,6 +1299,10 @@ fieldset[hidden] {
     border: 0;
     padding: 0;
     background: none;
+  }
+
+  .revision-caja h2 {
+    color: #000;
   }
 
   .print-only {
