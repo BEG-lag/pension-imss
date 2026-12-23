@@ -120,8 +120,11 @@ export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result 
   const minimumWage = ctx.minimumWage[zone];
   const sbcCap = ctx.uma.mul(R(LEY97.sbcCapTimes)).round(2);
   if (sbc.gt(sbcCap)) {
-    c.notify('sbc-capped', 'warning', N['sbc-capped']({ cap: formatPesos(sbcCap) }));
+    c.notify('sbc-capped', 'warning', N['sbc-capped']({ asked: formatPesos(sbc), cap: formatPesos(sbcCap) }));
     sbc = sbcCap;
+  }
+  for (const asked of [lifetime, lastYear]) {
+    if (asked.gt(sbcCap)) c.notify('salary-over-25', 'warning', N['salary-over-25']({ asked: formatPesos(asked), cap: formatPesos(sbcCap) }));
   }
   if (sbc.lt(minimumWage)) sbc = minimumWage;
   const balance = input.balance ?? {};

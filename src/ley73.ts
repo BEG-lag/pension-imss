@@ -296,6 +296,13 @@ function estimateLey73(ctx: Ley73Context, input: Ley73Input, options: Ley73Optio
 
   // ---------------------------------------------------------------- salary and weeks
   const average250 = parsePositive(input.averageDailySalary, 'ley73.averageDailySalary').round(2);
+  const registrable = ctx.uma.mul(R(LEY97.sbcCapTimes)).round(2);
+  const lastSalary = parseAmount(input.modalidad40?.lastDailySalary, 'ley73.modalidad40.lastDailySalary', Rational.ZERO).round(2);
+  for (const asked of [average250, lastSalary]) {
+    if (asked.gt(registrable)) {
+      c.notify('salary-over-25', 'warning', N['salary-over-25']({ asked: formatPesos(asked), cap: formatPesos(registrable) }));
+    }
+  }
   let average = average250;
   let weeks = ctx.weeksAtRetirement;
   let m40: Ley73Result['modalidad40'] = null;

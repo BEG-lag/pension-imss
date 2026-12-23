@@ -221,7 +221,10 @@ const noticesEs = {
   'ley73-afore': () =>
     'Si eliges Ley 73 recibes también el saldo de tu subcuenta de retiro (SAR 92 y retiro 97); lo acumulado en cesantía y vejez pasa al Gobierno Federal (LSS 1997, transitorio Décimo Tercero).',
   // ---------------------------------------------------------------- Ley 97
-  'sbc-capped': (p: Params) => `El salario base de cotización tiene un tope de 25 UMA (${s(p, 'cap')}; LSS 1997 art. 28); se usó el tope.`,
+  'sbc-capped': (p: Params) =>
+    `Capturaste un salario base de cotización de ${s(p, 'asked')} diarios y el máximo es de 25 UMA (${s(p, 'cap')}; LSS 1997 art. 28); se usó ese máximo. ¿Es tu salario mensual? Divídelo entre 30.4.`,
+  'salary-over-25': (p: Params) =>
+    `Capturaste un salario de ${s(p, 'asked')} diarios, más de lo que se puede registrar ante el IMSS (25 UMA, ${s(p, 'cap')}; LSS 1997 art. 28). ¿Es un salario mensual? El dato va por día: con uno mensual, el resultado está equivocado.`,
   'pre-2023': () =>
     'Para años anteriores a 2023 se usó la cuota patronal de 3.150% y no se incluyó la cuota social anterior a la reforma.',
   'weeks-required': (p: Params) =>
@@ -352,7 +355,10 @@ const noticesEn: Record<NoticeCode, Template> = {
     'Once granted, a Ley 73 pension is updated every February with the previous year INPC (2001 decree, art. Décimo Primero Transitorio).',
   'ley73-afore': () =>
     'If you choose Ley 73 you also receive your retiro subaccount (SAR 92 and retiro 97); the cesantía y vejez savings go to the Federal Government (LSS 1997, transitorio Décimo Tercero).',
-  'sbc-capped': (p) => `The salario base de cotización is capped at 25 UMA (${s(p, 'cap')}; LSS 1997 art. 28); the cap was used.`,
+  'sbc-capped': (p) =>
+    `You entered a salario base de cotización of ${s(p, 'asked')} a day and the maximum is 25 UMA (${s(p, 'cap')}; LSS 1997 art. 28); that maximum was used. Is it your monthly salary? Divide it by 30.4.`,
+  'salary-over-25': (p) =>
+    `You entered a salary of ${s(p, 'asked')} a day, more than can be registered with the IMSS (25 UMA, ${s(p, 'cap')}; LSS 1997 art. 28). Is it a monthly salary? The figure is per day: with a monthly one, the result is wrong.`,
   'pre-2023': () => 'For years before 2023 the 3.150% employer rate was used and the pre-reform cuota social was not included.',
   'weeks-required': (p) =>
     `In ${s(p, 'year')} a Ley 97 pension requires ${s(p, 'weeks')} weeks (transitorio Cuarto of the 2020 reform: 750 in 2021 plus 25 a year up to 1,000 in 2031).`,

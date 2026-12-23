@@ -3,6 +3,7 @@ import { calculatePension } from '../src/index.ts';
 import {
   EXAMPLE,
   LAST_BUNDLED_DATE,
+  cleanState,
   decodeLocale,
   decodeState,
   defaultAsOf,
@@ -61,9 +62,11 @@ describe('shareable URL state', () => {
     expect(decodeLocale('?lang=xx')).toBe('es');
   });
 
-  it('ignores anything that is not a number, a date or a known code', () => {
+  it('never takes a bad number, date or code as valid', () => {
     const s = decodeState('?e=58&s=<script>&sp=12abc&f=hoy&b=2024-1-1&u=x&t=99', '2026-05-05');
-    expect(s).toMatchObject({ age: '58', weeks: '', avg73: '', asOf: '2026-05-05', baja: '', unit: 'uma', cap: '10' });
+    expect(s).toMatchObject({ age: '58', weeks: '<script>', avg73: '12abc', asOf: '2026-05-05', baja: '', unit: 'uma', cap: '10' });
+    expect(s && cleanState(s).errors).toEqual(['weeks', 'avg73']);
+    expect(s && encodeState(cleanState(s).clean, 'es')).toBe('f=2026-05-05&e=58');
     expect(decodeState('?lang=en', '2026-05-05')).toBeNull();
   });
 

@@ -5,6 +5,7 @@
  * No names, no CURP or NSS, no free text: a shared link reveals nothing
  * personal beyond the numbers typed in.
  */
+import { parseISODate } from '../../src/dates.ts';
 import { MINIMUM_WAGES, UMA_VALUES, type Locale, type Modalidad40Enrollment, type PensionInput, type Zone } from '../../src/index.ts';
 
 export interface FormState {
@@ -132,11 +133,25 @@ export function emptyState(asOf: string): FormState {
   };
 }
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const NUM_RE = /^\d{1,10}(\.\d{1,6})?$/;
+const date = (v: string | null): string => (v && parseISODate(v) ? v : '');
 
-const date = (v: string | null): string => (v && DATE_RE.test(v) ? v : '');
-const number = (v: string | null): string => (v && NUM_RE.test(v) ? v : '');
+/** `integer`: people, ages and weeks. `money`: pesos. `decimal`: rates and factors. */
+export type NumberKind = 'integer' | 'money' | 'decimal';
+
+/**
+ * Reads a number typed by a person: decimal point, optional commas every
+ * three digits, optional "$" or "%". Returns null when the text can be read
+ * in two ways ("850,50", or "1.350" as pesos or weeks) instead of guessing.
+ */
+export function readNumber(raw: string, kind: NumberKind): string | null {
+  const text = raw.trim().replace(/^\$\s*/, '').replace(/\s*%$/, '');
+  if (text === '') return '';
+  if (!/^(\d{1,10}|\d{1,3}(,\d{3}){1,3})(\.\d{1,6})?$/.test(text)) return null;
+  const decimals = text.split('.')[1]?.length ?? 0;
+  if (kind === 'integer' && decimals > 0) return null;
+  if (kind === 'money' && decimals === 3) return null;
+  return text.replace(/,/g, '');
+}
 
 /** Query keys. Short, stable, documented in the README. */
 const K = {
@@ -215,15 +230,60 @@ const TEXT_KEYS = [
 export type TextKey = (typeof TEXT_KEYS)[number];
 export const TEXT_FIELDS: readonly TextKey[] = TEXT_KEYS;
 
+const INTEGERS: readonly TextKey[] = ['age', 'ageMonths', 'retire', 'retireMonths', 'weeks', 'children', 'parents', 'm40Weeks', 'payoutYears'];
+const DECIMALS: readonly TextKey[] = ['perYear', 'care', 'realReturn', 'growth', 'payoutRate', 'csFactor', 'pgFactor'];
+const kindOf = (k: TextKey): NumberKind => (INTEGERS.includes(k) ? 'integer' : DECIMALS.includes(k) ? 'decimal' : 'money');
+
+/**
+ * The state with every number normalized, and the fields that could not be
+ * read (or that are missing where a zero would be a silent guess).
+ */
+export function cleanState(s: FormState): { clean: FormState; errors: TextKey[] } {
+  const errors: TextKey[] = [];
+  const text: Partial<Record<TextKey, string>> = {};
+  for (const k of TEXT_KEYS) {
+    const value = readNumber(s[k], kindOf(k));
+    const missing = value === '' && (k === 'perYear' || (k === 'm40Weeks' && s.before97 && s.m40Salary.trim() !== ''));
+    if (value === null || missing) errors.push(k);
+    text[k] = value ?? '';
+  }
+  return { clean: { ...s, ...text }, errors };
+}
+
 /** Defaults of text fields that are not empty in a new form. */
 const TEXT_DEFAULTS: Partial<Record<TextKey, string>> = { perYear: '52', realReturn: '3', growth: '0', payoutRate: '3', csFactor: '1' };
 
-/** Reads a state from a query string. Returns null when there is nothing to read. */
+/** Codes written by `encodeState` for each option. */
+const CODES: readonly (readonly [string, readonly string[]])[] = [
+  [K.before97, ['1']],
+  [K.spouse, ['1']],
+  [K.employerHousing, ['1']],
+  [K.m40Enrollment, ['a']],
+  [K.zone, ['n']],
+  [K.unit, ['s']],
+  [K.cap, ['25']],
+  [K.ageRounding, ['6']],
+  [K.eleven, ['0']],
+];
+
+/** Query keys of a link whose date or code cannot be read: the page says so instead of dropping them. */
+export function linkProblems(search: string): string[] {
+  const p = new URLSearchParams(search);
+  return [
+    ...[K.asOf, K.baja].filter((k) => p.has(k) && date(p.get(k)) === ''),
+    ...CODES.filter(([k, valid]) => p.has(k) && !valid.includes(p.get(k) ?? '')).map(([k]) => k),
+  ];
+}
+
+/**
+ * Reads a state from a query string. Returns null when there is nothing to
+ * read. Numbers are kept as written: `cleanState` tells which ones are wrong.
+ */
 export function decodeState(search: string, fallbackAsOf: string): FormState | null {
   const p = new URLSearchParams(search);
   if (!p.has(K.age) && !p.has(K.weeks)) return null;
   const text = Object.fromEntries(
-    TEXT_KEYS.map((k) => [k, p.has(K[k]) ? number(p.get(K[k])) : (TEXT_DEFAULTS[k] ?? '')]),
+    TEXT_KEYS.map((k) => [k, p.has(K[k]) ? (p.get(K[k]) ?? '').slice(0, 24) : (TEXT_DEFAULTS[k] ?? '')]),
   ) as Record<TextKey, string>;
   return {
     ...text,
