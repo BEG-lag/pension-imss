@@ -31,13 +31,13 @@ const TEXT = {
   en: {
     intro: (date: string, weeks: string, uma: string, mw: string) =>
       `Retires on ${date} with ${weeks} weeks · UMA ${uma} · minimum wage ${mw} (values of the estimate date, 2026-11-17).`,
-    ley73: 'Ley 73 (cesantía at 60, spouse, default options: UMA and a cap of 10 times)',
+    ley73: 'Ley 73 (cesantía at 60, spouse, default options: UMA for the cap and the salary group, cap of 10 times)',
     ley97: 'Ley 97 (AFORE projection with the default assumptions: 3% real return, 0% real salary growth, payout over 25 years at 3%)',
   },
   es: {
     intro: (date: string, weeks: string, uma: string, mw: string) =>
       `Se pensiona el ${date} con ${weeks} semanas · UMA ${uma} · salario mínimo ${mw} (valores de la fecha del cálculo, 2026-11-17).`,
-    ley73: 'Ley 73 (cesantía a los 60, con cónyuge, opciones por omisión: UMA y tope de 10 veces)',
+    ley73: 'Ley 73 (cesantía a los 60, con cónyuge, opciones por omisión: UMA para el tope y el grupo de salario, tope de 10 veces)',
     ley97: 'Ley 97 (proyección AFORE con los supuestos por omisión: rendimiento real de 3%, salario constante en términos reales, retiro programado a 25 años al 3%)',
   },
 } as const;
@@ -64,6 +64,9 @@ export function exampleMarkdown(locale: Locale): string {
     lines.push('|---|---|---|---:|');
     for (const i of regime.items.filter((x) => x.section !== 'reference')) lines.push(row(i));
   }
+  // Never the main amount alone when the unit of the group changes it.
+  const unit = r.ley73?.notices.find((n) => n.code === 'reading-unit');
+  if (unit) lines.push('', unit.message);
   const compare = r.notices.find((n) => n.code.startsWith('compare'));
   if (compare) {
     lines.push('');

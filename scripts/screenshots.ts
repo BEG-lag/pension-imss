@@ -95,7 +95,7 @@ async function checks(page: Page, label: string): Promise<string[]> {
 }
 
 /** Second scenario: Ley 97 only, guaranteed pension in the transition, English. */
-const ENGLISH = '?f=2026-11-17&e=52&r=65&s=640&sv=420&sb=520&af=310000&vi=95000&lang=en';
+const ENGLISH = '#f=2026-11-17&e=52&r=65&s=640&sv=420&sb=520&af=310000&vi=95000&lang=en';
 
 const { server, url } = await serve();
 const browser = await launch();
@@ -157,12 +157,12 @@ try {
   await phone.keyboard.press('Space');
   if (await phone.locator('#ley73-fields').isVisible()) problems.push('keyboard: Ley 73 fields still visible');
   if (await phone.locator('#total-ley73').count()) problems.push('keyboard: Ley 73 result still rendered');
-  if (await phone.evaluate(() => new URLSearchParams(location.search).get('a') === '1')) {
+  if (await phone.evaluate(() => new URLSearchParams(location.hash.slice(1)).get('a') === '1')) {
     problems.push('keyboard: URL did not follow the checkbox');
   }
   await phone.focus('input[name="zone"]:checked');
   await phone.keyboard.press('ArrowDown');
-  if (!(await phone.evaluate(() => location.search.includes('z=n')))) problems.push('keyboard: zone radio did not move');
+  if (!(await phone.evaluate(() => location.hash.includes('z=n')))) problems.push('keyboard: zone radio did not move');
 
   // Shared links restore the same state.
   await phone.goto(`${url}${ENGLISH}`, { waitUntil: 'networkidle' });

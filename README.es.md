@@ -22,10 +22,10 @@ Una biblioteca TypeScript sin dependencias y una aplicación web estática. Cada
 
 - **Aritmética exacta, resultado estimado.** Sin punto flotante: las cantidades son fracciones exactas sobre `BigInt`, redondeadas una vez por concepto con reglas documentadas. El monto oficial puede diferir: lo fija el IMSS con tu historial certificado.
 - **Cita sus fuentes.** Cada renglón trae su fundamento (LSS 1973, LSS 1997, decretos de 2001, 2004 y 2020) y los criterios de la SCJN en que se apoya. La UMA, el salario mínimo y el INPC traen su fuente oficial.
-- **Honesto con las zonas grises.** UMA o salario mínimo, tope de 10 o 25 veces, la regla de los seis meses y el 11% sobre la pensión mínima son opciones, cada una con su cita. Si el tope o los seis meses cambian tu pensión, el importe con el otro criterio aparece junto al resultado.
+- **Honesto con las zonas grises.** UMA o salario mínimo, tope de 10 o 25 veces, la regla de los seis meses y el 11% sobre la pensión mínima son opciones, cada una con su cita. Cuando otro criterio cambia tu pensión de Ley 73, su importe aparece junto al resultado.
 - **Avisa antes de que uses el número.** Datos oficiales vencidos, Modalidad 40 con las reglas de octubre de 2026, derechos por vencer y capturas ambiguas se señalan junto al resultado.
 - **Las proyecciones se dicen proyecciones.** La proyección de la AFORE usa supuestos editables (rendimiento real, crecimiento del salario, plazo del retiro), nunca un pronóstico, y nunca recomienda una AFORE.
-- **Privado por diseño.** La aplicación corre completa en el navegador, funciona sin conexión y las ligas para compartir sólo llevan números.
+- **Privado por diseño.** La aplicación corre completa en el navegador, funciona sin conexión y no manda tus datos a ningún servidor. Quedan en la dirección de la página después de `#`, parte que el navegador no envía; quien reciba tu liga sí los ve.
 
 **Pruébalo:** https://beg-lag.github.io/pension-imss/ (interfaz en español con botón para inglés).
 
@@ -91,7 +91,7 @@ result.ley73?.items[0];
 //   amount: { centavos: 336104, amount: '3361.04', formatted: '$3,361.04' },
 //   formula: '$850.00 × 365 × 13.00% ÷ 12 (7.2458 UMA: grupo 6.01 en adelante)',
 //   legalBasis: ['LSS 1973 art. 167', 'LSS 1973 art. 33'],
-//   criteria: ['2a./J. 85/2010', '2a./J. 164/2019 (10a.) (reg. 2021504)', ...],
+//   criteria: ['Tope del art. 33: Amparo directo 1/2023, Segunda Sala, 19-04-2023 (precedente obligatorio)', ...],
 //   ...
 // }
 result.comparison; // { higher: 'ley73', difference: { formatted: '$3,865.23', ... } }
@@ -120,9 +120,9 @@ Todo está tipado: `PensionInput`, `PensionResult`, `Ley73Result`, `Ley97Result`
 | `ley97.employerHousing` | Suma la aportación patronal del 5% a vivienda, si no se usa en un crédito | `false`, con aviso |
 | `ley97.balance` | Saldos `rcv`, `housing` (vivienda) y `voluntary` | 0 |
 | `ley97.voluntaryMonthly`, `ley97.zone` | Aportación voluntaria mensual; `general` o `zlfn` | 0, `general` |
-| `ley97.assumptions` | `realReturnPercent` (3), `salaryGrowthPercent` (0), `payoutYears` (85 menos la edad, mínimo 15), `payoutRatePercent` (3), `cuotaSocialFactor` (1) | lo indicado |
-| `options.ley73` | `unit`, `capTimes`, `ageRounding`, `elevenPercentOnMinimum` (ver abajo) | jurisprudencia |
-| `indicators` | Valores manuales `umaDaily`, `minimumWageDaily`, `guaranteedPensionFactor` | tablas oficiales |
+| `ley97.assumptions` | `realReturnPercent` (3), `salaryGrowthPercent` (0), `payoutYears` (85 menos la edad, mínimo 15), `payoutRatePercent` (3), `cuotaSocialFactor` (1; de 1 a 3). El rendimiento es neto de comisiones | lo indicado |
+| `options.ley73` | `unit`, `groupUnit`, `capTimes`, `ageRounding`, `elevenPercentOnMinimum` (ver abajo) | lo indicado abajo |
+| `indicators` | Valores manuales `umaDaily`, `minimumWageDaily`, `guaranteedPensionFactor` (de 1 a 3) | tablas oficiales |
 
 </details>
 
@@ -134,7 +134,7 @@ npm run dev        # http://localhost:5173/pension-imss/
 npm run build:web  # sitio estático en web-dist/ (ruta base /pension-imss/)
 ```
 
-El resultado es una carpeta estática, sin servidor ni peticiones a terceros: las fuentes tipográficas van incluidas y un service worker guarda la aplicación para usarla sin conexión. La URL se actualiza mientras escribes (`?f=2026-11-17&e=58&r=60&s=1350&sp=850&sv=700&sb=900&af=650000&a=1&c=1`), así que una estimación se comparte sin nombres, CURP, NSS ni texto libre. Los números usan punto decimal y coma sólo para miles: `850,50` o `1.350` semanas dan error en su campo, no otra cifra, y una liga con datos ilegibles no calcula nada. "Imprimir o guardar PDF" genera un desglose limpio en blanco y negro. El formulario explica de dónde sale cada número (la constancia de semanas cotizadas del IMSS y el estado de cuenta de la AFORE).
+El resultado es una carpeta estática, sin servidor ni peticiones a terceros: las fuentes tipográficas van incluidas y un service worker pide primero la página al servidor y usa la copia guardada sólo sin conexión o si el servidor falla. La dirección se actualiza mientras escribes (`#f=2026-11-17&e=58&r=60&s=1350&sp=850&sv=700&sb=900&af=650000&a=1&c=1`), así que una estimación se comparte sin nombres, CURP ni NSS, pero con la edad, los salarios y el saldo capturados. Las ligas anteriores al 2026-12-23 llevaban esos datos después de `?`, que sí llega al servidor al abrirlas: siguen funcionando y la página las convierte a `#`. Los números usan punto decimal y coma sólo para miles en pesos y semanas: `850,50`, `1.350` semanas o un factor de `1,350` dan error en su campo, no otra cifra, y una liga con datos ilegibles no calcula nada. "Imprimir o guardar PDF" genera un desglose limpio en blanco y negro. El formulario explica de dónde sale cada número (la constancia de semanas cotizadas del IMSS y el estado de cuenta de la AFORE).
 
 ## Ejemplo resuelto
 
@@ -143,7 +143,7 @@ Una persona de 58 años, dada de alta antes de julio de 1997, que se pensiona a 
 <!-- example:start (generated by scripts/readme-example.ts, do not edit) -->
 Se pensiona el 2028-11-17 con 1,454 semanas · UMA $117.31 · salario mínimo $315.04 (valores de la fecha del cálculo, 2026-11-17).
 
-**Ley 73 (cesantía a los 60, con cónyuge, opciones por omisión: UMA y tope de 10 veces)**
+**Ley 73 (cesantía a los 60, con cónyuge, opciones por omisión: UMA para el tope y el grupo de salario, tope de 10 veces)**
 
 | Concepto | Fórmula | Fundamento | Importe |
 |---|---|---|---:|
@@ -167,6 +167,8 @@ Se pensiona el 2028-11-17 con 1,454 semanas · UMA $117.31 · salario mínimo $3
 | _Retiro programado estimado_ | `$770,482.35 × 0.057428 ÷ 12 (25 años, 3% real)` | LSS 1997 art. 157 fr. II, LSS 1997 art. 159 fr. V, LSS 1997 art. 194 | _$3,687.26_ |
 | Complemento hasta la pensión garantizada | `$10,571.45 (tabla: 5.0+ UMA, 60 años, columna 11/11 → $7,829.00 × 1.350294 (INPC)) - $3,687.26` | LSS 1997 art. 170, LSS 1997 art. 172, Decreto DOF 16-12-2020, transitorio Cuarto | $6,884.19 |
 | **Pensión mensual de cesantía en edad avanzada** | `suma de los renglones anteriores` | LSS 1997 art. 154, LSS 1997 art. 157 | **$10,571.45** |
+
+Criterio por validar, la unidad del grupo de salario: $14,436.68 al mes con el grupo del art. 167 en UMA (interpretación de esta herramienta [SUPUESTO]) o $16,510.42 con el grupo en salarios mínimos, como dice el artículo. La Segunda Sala de la SCJN resolvió que el tope del art. 33 se mide en UMA (amparo directo 1/2023), pero esa sentencia no menciona el art. 167 ni los grupos. Consulta al IMSS o a un abogado antes de decidir.
 
 Con estos datos, la Ley 73 da $3,865.23 más al mes que la Ley 97. La elección se hace al pensionarte y el IMSS debe calcularte ambas (LSS 1997, transitorio Cuarto).
 <!-- example:end -->
@@ -205,20 +207,21 @@ El reglamento completo, con ligas, fechas de consulta (2026-11-17 y 2026-12-23) 
 | Paso | Regla implementada | Fundamento |
 |---|---|---|
 | Quién puede elegir Ley 73 | Alta antes del 1-jul-1997; el IMSS debe calcular ambos regímenes a petición | LSS 1997 transitorios Tercero y Cuarto |
-| Requisitos Ley 73 | 500 semanas; cesantía a los 60, vejez a los 65 | LSS 1973 arts. 138, 145 |
+| Requisitos Ley 73 | 500 semanas; cesantía a los 60 y sin trabajo remunerado (no se comprueba, se avisa), vejez a los 65 | LSS 1973 arts. 138, 143, 145 |
 | Salario promedio | Promedio diario de las últimas 250 semanas (1,750 días) | LSS 1973 art. 167 |
-| Tope | 10 veces la unidad por omisión; 25 como opción. Si el tope influye se muestran ambos importes | LSS 1973 art. 33; 2a./J. 85/2010, 2a./J. 164/2019, 2a./J. 14/2021; IMSS boletín 064/2020 |
-| Unidad | UMA por omisión; salario mínimo como opción | Decreto de desindexación (DOF 27-01-2016); SCJN AD 1/2023 y AR 266/2022 |
+| Tope | 10 veces la unidad por omisión; 25 como opción. Si el tope influye se muestran ambos importes | LSS 1973 art. 33; SCJN AD 1/2023; 2a./J. 85/2010, 2a./J. 164/2019, 2a./J. 14/2021; IMSS boletín 064/2020 |
+| Unidad del tope | UMA por omisión; salario mínimo como opción | Decreto de desindexación (DOF 27-01-2016); SCJN AD 1/2023 y AR 266/2022 |
+| Unidad del grupo de salario | UMA por omisión, interpretación de esta herramienta [SUPUESTO]; si cambia la pensión se muestra el importe con salarios mínimos | LSS 1973 art. 167 (dice salario mínimo general); decreto de desindexación |
 | Cuantía básica e incrementos | Tabla de 22 grupos; un incremento por cada 52 semanas después de 500, medio con 13 a 26 semanas extra | LSS 1973 art. 167 (DOF 27-12-1990) |
 | Asignaciones | Cónyuge 15%, cada hijo 10%, padres dependientes 10% cada uno; ayuda asistencial 15% o 10%; hasta 20% por cuidados | LSS 1973 arts. 164, 166 |
-| Límite | Pensión con asignaciones hasta el 100% del salario promedio, salvo que la pensión sola lo supere | LSS 1973 art. 169 |
+| Límite | Pensión con asignaciones hasta el 100% del salario promedio, salvo que la pensión sola lo supere. Se aplica antes del porcentaje por edad; si el orden influye se muestran ambos importes | LSS 1973 art. 169 |
 | Cesantía | 75% a los 60 hasta 95% a los 64 de la pensión de vejez | LSS 1973 art. 171 |
 | Pensión mínima | Un salario mínimo mensual (x 365 / 12) | LSS 1973 art. 168; decreto 2001, Décimo Cuarto Transitorio inc. a) |
 | Incremento del 11% | x 1.11 para pensionados de 60 años o más, sin límite máximo | Decreto 2001, Décimo Cuarto Transitorio inc. b) (reformado DOF 05-01-2004); CT 78/2017 |
 | Aguinaldo | Una mensualidad al año | LSS 1973 art. 167, último párrafo |
 | Modalidad 40 | Últimas semanas antes de pensionarse. Inscripción nueva desde el 22-10-2026: salario entre el último registrado y ese más una UMA (medida temporal); anterior: hasta 25 UMA. Cuota 2% + CyV patronal + 1.125% + 2.375% + 1.425% | LSS 1997 arts. 218, 28, 168, 147, 25; ACDO.AS2.HCT.101026/302.P.DG (DOF 21-10-2026) |
-| Conservación de derechos | Una cuarta parte de las semanas en días (redondeo del IMSS), mínimo 12 meses; al reingresar, 26 o 52 semanas nuevas según la interrupción | LSS 1973 arts. 182, 183; procedimiento IMSS 9220-003-330 |
-| Requisitos Ley 97 | 60 (cesantía) o 65 (vejez); 750 semanas en 2021 y 25 más por año hasta 1,000 en 2031 | LSS 1997 arts. 154, 162; decreto 2020 transitorio Cuarto |
+| Conservación de derechos | Una cuarta parte de las semanas en días (redondeo del IMSS), mínimo doce meses en la ley y 364 días en la práctica del IMSS; al reingresar, 26 o 52 semanas nuevas según la interrupción. Si los 60 o 65 años se cumplieron dentro del plazo, se avisa sin afirmar la pérdida ni el derecho | LSS 1973 arts. 182, 183; procedimiento IMSS 9220-003-330 |
+| Requisitos Ley 97 | 60 (cesantía, sin trabajo remunerado) o 65 (vejez); 750 semanas en 2021 y 25 más por año hasta 1,000 en 2031. Si el cumpleaños puede caer en dos años con requisitos distintos se muestran ambos resultados | LSS 1997 arts. 154, 162; decreto 2020 transitorio Cuarto |
 | Aportaciones | Retiro 2%; CyV patronal por rango 2023-2030; trabajador 1.125%; cuota social hasta 4 UMA | LSS 1997 art. 168; decreto 2020 transitorios Segundo y Tercero |
 | Pensión | Retiro programado (proyección) o pensión garantizada, la mayor | LSS 1997 arts. 157, 170 a 172, 194 |
 | Pensión garantizada | Tabla del art. 170 por renglón de salario, edad y columna de semanas, actualizada con el INPC | LSS 1997 art. 170; decreto 2020 transitorio Cuarto |
@@ -230,11 +233,13 @@ El reglamento completo, con ligas, fechas de consulta (2026-11-17 y 2026-12-23) 
 
 | Punto | Por omisión | Alternativa | Por qué es debatible |
 |---|---|---|---|
-| Unidad del grupo del art. 167 y del tope (`unit`) | **UMA**: la Segunda Sala de la SCJN resolvió en el amparo directo 1/2023 (19-04-2023, precedente obligatorio) que el tope de diez veces del art. 33 se cuantifica en UMA, siguiendo el AR 266/2022 | `minimum-wage`: texto literal de los arts. 33 y 167 | La desindexación de 2016 convirtió las referencias al salario mínimo en UMA. La SCJN resolvió sobre el tope; usar la misma unidad para el grupo es la lectura de esta herramienta, señalada en el reglamento. Con salarios mínimos el grupo baja y la cuantía básica sube. |
-| Tope del salario promedio (`capTimes`) | **10 veces**: art. 33 LSS 1973; 2a./J. 85/2010, 2a./J. 164/2019 (10a.), 2a./J. 14/2021 (11a.) | `25`: criterio administrativo del IMSS (Consejo Técnico, boletín 064/2020) | Los tribunales aplican 10; el IMSS otorga con 25 y puede ajustar en juicio. Define si la Modalidad 40 por encima de 10 UMA sirve. Si el tope influye se muestran ambos importes. |
+| Unidad del tope del art. 33 (`unit`) | **UMA**: la Segunda Sala de la SCJN resolvió en el amparo directo 1/2023 (19-04-2023, precedente obligatorio) que el tope de diez veces del art. 33 se cuantifica en UMA, siguiendo el AR 266/2022 | `minimum-wage`: texto literal del art. 33 | La desindexación de 2016 convirtió las referencias al salario mínimo en UMA. |
+| Unidad del grupo de salario del art. 167 (`groupUnit`; por omisión, la de `unit`) | **UMA** [SUPUESTO]: interpretación de esta herramienta. El AD 1/2023 no menciona el art. 167 ni los grupos | `minimum-wage`: el artículo dice "Salario Mínimo General" | Con salarios mínimos el grupo baja y la cuantía básica sube. Con 60 años, 1,350 semanas, cónyuge y promedio de $850: $13,223.83 con UMA, $15,541.12 con salarios mínimos. Se muestran ambos. |
+| Tope del salario promedio (`capTimes`) | **10 veces**: art. 33 LSS 1973; 2a./J. 85/2010, 2a./J. 164/2019 (10a.), 2a./J. 14/2021 (11a.) | `25`: criterio administrativo del IMSS (Consejo Técnico, boletín 064/2020) | La SCJN resolvió que el de 25 no se aplica a la Ley 73 (AD 1/2023, párrs. 173 a 176); el IMSS otorga con 25 y puede ajustar en juicio. Define si la Modalidad 40 por encima de 10 UMA sirve. Si el tope influye se muestran ambos importes. |
 | Edad para la tabla de cesantía (`ageRounding`) | Años cumplidos | `six-month-rule`: el art. 171 de 1973 suma un año cuando la edad excede en seis meses | El procedimiento vigente del IMSS habla de años cumplidos; no se verificó si el párrafo de 1973 sigue aplicándose. Desde los seis meses se muestran ambos importes. |
-| 11% sobre la pensión mínima (`elevenPercentOnMinimum`) | Se aplica (práctica del IMSS: 1 salario mínimo x 1.11 = $10,636.54 al mes en 2026) | No se aplica (lectura literal del decreto de 2004: los incrementos a y b no se suman) | El decreto eleva las pensiones bajas a un salario mínimo (a) y multiplica las demás por 1.11 (b). |
-| Supuestos de la proyección AFORE | 3% de rendimiento real, salario constante en términos reales, retiro programado hasta los 85 al 3% real, cuota social impresa | Cualquier valor | Son proyecciones, no ley. Se muestran como estimación, nunca como asesoría de inversión. |
+| 11% sobre la pensión mínima (`elevenPercentOnMinimum`) | Se aplica: 1 salario mínimo x 1.11 = $10,636.54 al mes en 2026, la cifra que reporta la prensa; no se localizó un documento oficial del IMSS que la confirme [BRECHA DE DATO] | No se aplica: $9,582.47 (lectura literal del decreto de 2004: los incrementos a y b no se suman) | El decreto eleva las pensiones bajas a un salario mínimo (a) y multiplica las demás por 1.11 (b). Se muestran ambos importes. |
+| Orden del límite del art. 169 y el porcentaje por edad del art. 171 | Primero el límite | Primero el porcentaje (se informa, no es opción) | La ley no dice el orden. Se muestran ambos importes si cambia la pensión. |
+| Supuestos de la proyección AFORE | 3% de rendimiento real neto de comisiones, salario constante en términos reales, retiro programado hasta los 85 al 3% real, cuota social impresa | Cualquier valor | Son proyecciones, no ley. Se muestran como estimación, nunca como asesoría de inversión. |
 
 Los criterios judiciales se citan por número y, cuando se verificó, por registro digital. Verifica su vigencia antes de citarlos en un escrito.
 
@@ -268,6 +273,7 @@ Todo importe está en pesos de la fecha del cálculo. Una pensión futura se est
 
 - **Sólo vejez y cesantía en edad avanzada.** No se modelan invalidez, riesgos de trabajo, viudez, orfandad ni ascendientes, ni la portabilidad con el ISSSTE (art. 170, tercer párrafo) ni regímenes especiales.
 - **El promedio de 250 semanas es una entrada.** La herramienta no lee la constancia de semanas cotizadas ni aplica los topes por periodo de cada fecha; topa el promedio.
+- **Sólo se captura la edad, no la fecha de nacimiento.** Las fechas en que se cumplen 60 o 65 años tienen un margen de un mes, o de un año si no capturas los meses. Se avisa cuando ese margen puede cambiar la conclusión.
 - **Fuentes de la Ley 73:** la ley de 1973 está abrogada y la Cámara de Diputados no publica su texto final compilado. Los arts. 164, 168, 169 y 171 siguen el texto de 1973 y la reforma de 1990; no se localizaron cambios posteriores (ver [`docs/reglas.md`](docs/reglas.md), sección 22).
 - **La Ley 97 es una proyección.** El retiro programado es una anualidad con tus supuestos, no las tablas de la CNSF del art. 194; la renta vitalicia requiere cotizaciones de aseguradoras y no se calcula. La cuota patronal de cada periodo de doce meses se pondera por los días de cada año calendario; cambia el 1 de enero.
 - **Actualizaciones de la cuota social y de la pensión garantizada:** las actualizaciones trimestrales de la cuota social no se publican; la pensión garantizada usa un factor INPC derivado de índices oficiales (cargado para febrero de 2026 a enero de 2027).
@@ -287,7 +293,7 @@ npm run readme:sync  # reescribe los bloques de ejemplo de ambos README
 npm run build:web && npm run screenshots   # revisiones en navegador sin interfaz + capturas
 ```
 
-- **Pruebas** ([`test/`](test)): 158 pruebas en 15 archivos, con 100% de cobertura de líneas de la biblioteca. Los archivos `fix-*.test.ts` fijan, con importes, las fallas que corrigió la auditoría del 2026-12-23. Incluyen siete ejemplos resueltos a mano con la aritmética en comentarios, revisiones de integridad de cada tabla transcrita (por ejemplo, el renglón de 65 años de la pensión garantizada es igual al de 60 recorrido dos columnas), casos límite (cada opción, ambos idiomas, fechas fuera de las tablas, entradas inválidas), pruebas de propiedades con [fast-check](https://fast-check.dev) (las tablas cuadran, se respeta la mínima, más semanas o pensionarse después nunca bajan la pensión, y una prueba que fija que la tabla del art. 167 de 1990 no es monótona en los cambios de grupo), la prueba de desfase del README y el estado de la URL. Los umbrales de cobertura se exigen en CI.
+- **Pruebas** ([`test/`](test)): 201 pruebas en 17 archivos, con 100% de cobertura de líneas de la biblioteca. Los archivos `fix-*.test.ts` fijan, con importes, las fallas que corrigió la auditoría del 2026-12-23. Incluyen siete ejemplos resueltos a mano con la aritmética en comentarios, revisiones de integridad de cada tabla transcrita (por ejemplo, el renglón de 65 años de la pensión garantizada es igual al de 60 recorrido dos columnas), casos límite (cada opción, ambos idiomas, fechas fuera de las tablas, entradas inválidas), pruebas de propiedades con [fast-check](https://fast-check.dev) (las tablas cuadran, se respeta la mínima, más semanas o pensionarse después nunca bajan la pensión, y una prueba que fija que la tabla del art. 167 de 1990 no es monótona en los cambios de grupo), la prueba de desfase del README y el estado de la URL. Los umbrales de cobertura se exigen en CI.
 - **Revisiones en navegador** ([`scripts/screenshots.ts`](scripts/screenshots.ts)): sin errores de consola, sin desplazamiento horizontal a 390 px, todo control etiquetado, teclado en la casilla de Ley 73 y en los botones de zona, ligas compartidas que restauran el formulario y vista de impresión sin el formulario.
 - **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): tipos, lint, revisión de guiones largos, pruebas con cobertura y build en Node 22 y 24. [`pages.yml`](.github/workflows/pages.yml) publica la aplicación en GitHub Pages.
 
