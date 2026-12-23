@@ -6,11 +6,23 @@ import { addDays, addMonthsClamped, formatISODate, parseISODate, toDayNumber, ty
 import { LABELS, NOTICES, WORDS } from './messages.ts';
 import { formatPesos, money, moneyToRational } from './money.ts';
 import { Rational, q } from './rational.ts';
-import type { Ley73Alternative, Ley73Input, Ley73Options, Ley73Result, LineItem, Locale, Modalidad40Enrollment } from './types.ts';
+import type {
+  Ley73Alternative,
+  Ley73Input,
+  Ley73Options,
+  Ley73Reading,
+  Ley73ReadingCode,
+  Ley73Result,
+  LineItem,
+  Locale,
+  Modalidad40Enrollment,
+} from './types.ts';
 
 export interface Ley73Context {
   readonly locale: Locale;
   readonly asOf: CivilDate;
+  /** Age on `asOf`; `months` is null when it was not given. */
+  readonly currentAge: { readonly years: number; readonly months: number | null };
   readonly retirementDate: CivilDate;
   readonly retirementAge: { readonly years: number; readonly months: number };
   /** Weeks at retirement before Modalidad 40. */
@@ -51,9 +63,11 @@ const BASIS = {
 } as const;
 
 const CRITERIA = {
-  cap10: ['2a./J. 85/2010', '2a./J. 164/2019 (10a.) (reg. 2021504)', '2a./J. 14/2021 (11a.) (reg. 2023912)'],
-  capUma: ['Amparo directo 1/2023, Segunda Sala, 19-04-2023 (precedente obligatorio)', 'Amparo en revisión 266/2022, Segunda Sala, 08-02-2023'],
-  capImss: ['IMSS, H. Consejo Técnico, boletín de prensa 064/2020 (06-02-2020)'],
+  // Read in the official engrose of the AD 1/2023; the rest, as that ruling cites them.
+  capRead: 'Amparo directo 1/2023, Segunda Sala, 19-04-2023 (precedente obligatorio)',
+  capCited: ['2a./J. 85/2010 (reg. 164218)', '2a./J. 164/2019 (10a.) (reg. 2021504)', '2a./J. 14/2021 (11a.) (reg. 2023912)'],
+  capUmaCited: 'Amparo en revisión 266/2022, Segunda Sala, 08-02-2023',
+  capImss: 'IMSS, H. Consejo Técnico, boletín de prensa 064/2020 (06-02-2020)',
   factor: ['Contradicción de tesis 78/2017, Segunda Sala, 09-08-2017'],
 } as const;
 
@@ -93,9 +107,10 @@ export function article167Group(times: Rational): { index: number; from: string 
 
 /**
  * Days of conservación de derechos (art. 182 LSS 1973, art. 150 LSS 1997):
- * a quarter of the weeks expressed in days, never less than 12 months. The
- * IMSS rounds a fraction below .6 down and otherwise up, and counts 364 days
- * for the 12-month minimum (procedimiento 9220-003-330).
+ * a quarter of the weeks expressed in days. The law sets a minimum of twelve
+ * months; the IMSS counts it as 364 days, one or two less, and rounds a
+ * fraction below .6 down and otherwise up (procedimiento 9220-003-330). The
+ * minimum only binds below 208 weeks, so never with the 500 of a pension.
  */
 export function conservationDays(weeks: number): number {
   const quarter = Rational.of(weeks * 7, LEY73.conservationFraction);
@@ -168,9 +183,25 @@ function modalidad40Plan(
 }
 
 /**
+ * When the person reaches `years` against `until`. Only completed years and
+ * months are known, so the birthday falls within the month (or the year,
+ * without the months) that ends on `latest`.
+ */
+function reaches(ctx: Ley73Context, years: number, until: CivilDate): { status: 'yes' | 'maybe' | 'no'; earliest: string; latest: string } {
+  const { years: y, months } = ctx.currentAge;
+  const latest = addMonthsClamped(ctx.asOf, 12 * (years - y) - (months ?? 0));
+  const earliest = addDays(addMonthsClamped(latest, months === null ? -12 : -1), 1);
+  const end = toDayNumber(until);
+  const status = toDayNumber(latest) <= end ? 'yes' : toDayNumber(earliest) <= end ? 'maybe' : 'no';
+  return { status, earliest: formatISODate(earliest), latest: formatISODate(latest) };
+}
+
+/**
  * Conservación de derechos (LSS 1973 art. 182) and recognition of the earlier
  * weeks when contributions start again (art. 183). Never silent: without the
  * date of the baja, an estimate with no more contributions carries a warning.
+ * Someone who turned 60 or 65 before the rights ended may have acquired the
+ * pension even if it is claimed later: the notice says so, without deciding it.
  */
 function checkConservation(
   ctx: Ley73Context,
@@ -185,16 +216,19 @@ function checkConservation(
   const after = (a: CivilDate, b: CivilDate): boolean => toDayNumber(a) > toDayNumber(b);
   // First new contribution: today if the person keeps working (or already pays
   // Modalidad 40); otherwise the start of the Modalidad 40 period, if any.
-  const contributing = !stopped && ctx.monthsToRetirement > 0;
+  const newWeeks = weeksAtRetirement - ctx.currentWeeks;
+  const contributing = !stopped && newWeeks > 0;
   let reentry: CivilDate | null = null;
   if (contributing || m40?.enrollment === 'before-2026-10-22') reentry = ctx.asOf;
   else if (m40) reentry = addDays(ctx.retirementDate, -7 * m40.weeks);
 
   if (!given) {
-    if (!stopped || m40?.enrollment === 'before-2026-10-22') return null;
+    if (contributing || m40?.enrollment === 'before-2026-10-22') return null;
+    if (!stopped && ctx.currentWeeks < LEY73.minimumWeeks) return null;
     const days = conservationDays(ctx.currentWeeks);
     const until = addDays(ctx.asOf, days);
-    const code = after(reentry ?? ctx.retirementDate, until) ? 'conservation-short' : 'conservation-ask';
+    const short = after(reentry ?? ctx.retirementDate, until) && reaches(ctx, LEY73.cesantiaAge, until).status === 'no';
+    const code = !stopped ? 'conservation-no-weeks' : short ? 'conservation-short' : 'conservation-ask';
     c.notify(code, 'warning', N[code]({ until: formatISODate(until), days: int(days), weeks: int(ctx.currentWeeks) }));
     return null;
   }
@@ -212,8 +246,23 @@ function checkConservation(
     coversRetirement,
   });
 
+  /** Warns when 60 or 65 was, or may have been, reached before the rights ended. */
+  const agesWithin = (): boolean => {
+    if (ctx.currentWeeks < LEY73.minimumWeeks) return false;
+    const [at60, at65] = [reaches(ctx, LEY73.cesantiaAge, until), reaches(ctx, LEY73.vejezAge, until)];
+    if (at60.status === 'no') return false;
+    const code = at60.status === 'yes' ? 'conservation-age-reached' : 'conservation-age-unclear';
+    c.notify(
+      code,
+      'warning',
+      N[code]({ until: untilISO, days: int(days), from: at60.earliest, d60: at60.latest, d65: at65.status === 'yes' ? at65.latest : '' }),
+    );
+    return true;
+  };
+
   if (!reentry) {
     const covers = !after(ctx.retirementDate, until);
+    if (!covers && agesWithin()) return result(false);
     const code = covers ? 'conservation-ok' : 'conservation-lost';
     c.notify(code, covers ? 'info' : 'warning', N[code]({ until: untilISO, days: int(days), weeks: int(ctx.currentWeeks) }));
     return result(covers);
@@ -227,17 +276,21 @@ function checkConservation(
   const alive = !after(reentry, until);
   const over = (years: number): boolean => after(reentry, addMonthsClamped(baja, 12 * years));
   const required = alive || !over(3) ? 0 : over(6) ? 52 : 26;
-  const newWeeks = weeksAtRetirement - ctx.currentWeeks;
   const ok = newWeeks >= required;
   const code = ok ? 'conservation-reentry-ok' : 'conservation-reentry-short';
   c.notify(code, ok ? 'info' : 'warning', N[code]({ until: untilISO, required, weeks: int(ctx.currentWeeks), newWeeks: int(newWeeks) }));
+  if (!ok) agesWithin();
   return result(ok);
 }
 
+/** Not a public option: only used to report the amount under the other order (see `limit-after-age`). */
+type InternalOptions = Ley73Options & { readonly limitAfterAge?: boolean };
+
 /**
- * Ley 73 estimate plus the amounts under the other readings of the two points
- * still under debate that change it: the cap (10 or 25 times) and the
- * six-month rule of art. 171.
+ * Ley 73 estimate plus the amounts under the other readings of the points
+ * still under debate that change it: the cap (10 or 25 times), the six-month
+ * rule of art. 171, the unit of the art. 167 group and of the cap, the 11%
+ * over the minimum and the order of the art. 169 limit.
  */
 export function computeLey73(ctx: Ley73Context, input: Ley73Input, options: Ley73Options = {}): Ley73Result {
   const main = estimateLey73(ctx, input, options);
@@ -260,13 +313,44 @@ export function computeLey73(ctx: Ley73Context, input: Ley73Input, options: Ley7
     const [m, o] = [formatPesos(mine), x.monthlyPension.formatted];
     return first ? { a: m, b: o } : { a: o, b: m };
   };
+
+  // The rest of the points, one at a time.
+  const otherReadings: Ley73Reading[] = [];
+  const amountOf = (o: InternalOptions): Rational => {
+    const other = estimateLey73(ctx, input, { ...options, ...o }).monthlyPension;
+    /* c8 ignore next */
+    return other ? moneyToRational(other) : mine;
+  };
+  const report = (code: Ley73ReadingCode, value: Rational): void => {
+    if (value.eq(mine) || otherReadings.some((o) => moneyToRational(o.monthlyPension).eq(value))) return;
+    otherReadings.push({ code, monthlyPension: money(value), difference: money(value.sub(mine)) });
+  };
+  const uma = amountOf({ unit: 'uma', groupUnit: 'uma' });
+  const split = amountOf({ unit: 'uma', groupUnit: 'minimum-wage' });
+  const wages = amountOf({ unit: 'minimum-wage', groupUnit: 'minimum-wage' });
+  report('unit-uma', uma);
+  report('group-minimum-wage', split);
+  report('unit-minimum-wage', wages);
+  const unitMatters = otherReadings.length > 0;
+  const eleven = options.elevenPercentOnMinimum ?? true;
+  report(eleven ? 'minimum-without-11' : 'minimum-with-11', amountOf({ elevenPercentOnMinimum: !eleven }));
+  const limitAfter = amountOf({ limitAfterAge: true });
+  report('limit-after-age', limitAfter);
+
   const notices = [...main.notices];
+  if (!limitAfter.eq(mine)) {
+    notices.unshift({ code: 'reading-limit', level: 'warning', message: N['reading-limit']({ a: formatPesos(mine), b: formatPesos(limitAfter) }) });
+  }
   if (cap) notices.unshift({ code: 'reading-cap', level: 'warning', message: N['reading-cap'](pick(cap, capTimes === 10)) });
   if (age) notices.unshift({ code: 'reading-age', level: 'warning', message: N['reading-age'](pick(age, ageRounding === 'completed-years')) });
-  return { ...main, notices, alternatives: [cap, age, both].filter((x): x is Ley73Alternative => x !== null) };
+  if (unitMatters) {
+    const c = wages.eq(split) ? '' : formatPesos(wages);
+    notices.unshift({ code: 'reading-unit', level: 'warning', message: N['reading-unit']({ a: formatPesos(uma), b: formatPesos(split), c }) });
+  }
+  return { ...main, notices, otherReadings, alternatives: [cap, age, both].filter((x): x is Ley73Alternative => x !== null) };
 }
 
-function estimateLey73(ctx: Ley73Context, input: Ley73Input, options: Ley73Options): Ley73Result {
+function estimateLey73(ctx: Ley73Context, input: Ley73Input, options: InternalOptions): Ley73Result {
   const { locale } = ctx;
   const W = WORDS[locale];
   const L = LABELS[locale];
@@ -282,6 +366,7 @@ function estimateLey73(ctx: Ley73Context, input: Ley73Input, options: Ley73Optio
 
   // ---------------------------------------------------------------- options
   const unit = oneOf(options.unit, ['uma', 'minimum-wage'] as const, 'options.ley73.unit', 'uma');
+  const groupUnit = oneOf(options.groupUnit, ['uma', 'minimum-wage'] as const, 'options.ley73.groupUnit', unit);
   const capTimes = oneOf(options.capTimes, [10, 25] as const, 'options.ley73.capTimes', 10);
   const ageRounding = oneOf(
     options.ageRounding,
@@ -291,8 +376,8 @@ function estimateLey73(ctx: Ley73Context, input: Ley73Input, options: Ley73Optio
   );
   const elevenOnMinimum = options.elevenPercentOnMinimum ?? true;
 
-  const unitValue = unit === 'uma' ? ctx.uma : ctx.minimumWage;
-  const unitWord = unit === 'uma' ? 'UMA' : W.minimumWage;
+  const valueOf = (u: typeof unit): Rational => (u === 'uma' ? ctx.uma : ctx.minimumWage);
+  const wordOf = (u: typeof unit): string => (u === 'uma' ? 'UMA' : W.minimumWage);
 
   // ---------------------------------------------------------------- salary and weeks
   const average250 = parsePositive(input.averageDailySalary, 'ley73.averageDailySalary').round(2);
@@ -338,6 +423,8 @@ function estimateLey73(ctx: Ley73Context, input: Ley73Input, options: Ley73Optio
         }),
       );
       c.notify('m40-requirements', 'info', N['m40-requirements']({ rate: rate.toFixed(3), year: ctx.asOf.year }));
+    } else if (!lastSalary.isZero() || !parseAmount(input.modalidad40.dailySalary, 'ley73.modalidad40.dailySalary', Rational.ZERO).isZero() || input.modalidad40.enrollment === 'before-2026-10-22') {
+      c.notify('m40-ignored', 'warning', N['m40-ignored']({}));
     }
   }
 
@@ -356,13 +443,13 @@ function estimateLey73(ctx: Ley73Context, input: Ley73Input, options: Ley73Optio
   };
 
   // ---------------------------------------------------------------- cap and group
-  const cap = unitValue.mul(R(capTimes)).round(2);
+  const cap = valueOf(unit).mul(R(capTimes)).round(2);
   const capped = average.gt(cap);
   const base = capped ? cap : average;
   if (capped) {
-    c.notify('cap-applied', 'warning', N['cap-applied']({ average: formatPesos(average), cap: formatPesos(cap), times: capTimes, unit: unitWord }));
+    c.notify('cap-applied', 'warning', N['cap-applied']({ average: formatPesos(average), cap: formatPesos(cap), times: capTimes, unit: wordOf(unit) }));
   }
-  const times = base.div(unitValue);
+  const times = base.div(valueOf(groupUnit));
   const groupInfo = article167Group(times);
   const group = ARTICLE_167_TABLE[groupInfo.index] ?? ARTICLE_167_TABLE[0];
   /* c8 ignore next */
@@ -370,16 +457,14 @@ function estimateLey73(ctx: Ley73Context, input: Ley73Input, options: Ley73Optio
   const basicRate = R(group.basicPercent).div(HUNDRED);
   const incRate = R(group.incrementPercent).div(HUNDRED);
   const incYears = incrementYears(weeks);
-  const capCriteria =
-    unit === 'uma'
-      ? [...CRITERIA.cap10, ...CRITERIA.capUma]
-      : [...CRITERIA.cap10];
-  const criteria = capTimes === 25 ? [...CRITERIA.capImss] : capCriteria;
-  c.notify(
-    unit === 'uma' ? 'unit-uma' : 'unit-minimum-wage',
-    'info',
-    N[unit === 'uma' ? 'unit-uma' : 'unit-minimum-wage']({ times: capTimes }),
-  );
+  // Each criterion says what it is about: the SCJN ruled on the cap, not on the group.
+  const cited = [...CRITERIA.capCited, ...(unit === 'uma' ? [CRITERIA.capUmaCited] : [])].map((x) => `${W.capCriterion}: ${x} (${W.citedIn})`);
+  const criteria = [
+    ...(capTimes === 25 ? [`${W.capCriterion}: ${CRITERIA.capImss}`] : [...(unit === 'uma' ? [`${W.capCriterion}: ${CRITERIA.capRead}`] : []), ...cited]),
+    ...(groupUnit === 'uma' ? [W.groupUmaCriterion] : []),
+  ];
+  const unitCode = unit === 'minimum-wage' && groupUnit === unit ? 'unit-minimum-wage' : groupUnit === 'uma' ? 'unit-uma' : 'unit-group-minimum-wage';
+  c.notify(unitCode, 'info', N[unitCode]({}));
   if (capTimes === 25) c.notify('cap-25', 'warning', N['cap-25']({}));
 
   const salaryInfo: Ley73Result['salary'] = {
@@ -388,6 +473,7 @@ function estimateLey73(ctx: Ley73Context, input: Ley73Input, options: Ley73Optio
     base: money(base),
     times: times.toFixed(4),
     unit,
+    groupUnit,
     group: { from: groupInfo.from, upTo: group.upTo, basicPercent: group.basicPercent, incrementPercent: group.incrementPercent },
   };
 
@@ -413,6 +499,7 @@ function estimateLey73(ctx: Ley73Context, input: Ley73Input, options: Ley73Optio
       conservation,
       modalidad40: m40,
       alternatives: [],
+      otherReadings: [],
     };
   };
   if (kind === null) return unmet();
@@ -424,7 +511,7 @@ function estimateLey73(ctx: Ley73Context, input: Ley73Input, options: Ley73Optio
     label: L['basic'],
     kind: 'add',
     value: monthlyOf(base).mul(basicRate),
-    formula: `${baseStr} × 365 × ${pct(group.basicPercent)} ÷ 12 (${times.toFixed(4)} ${unitWord}: ${W.group} ${group.upTo === null ? `${groupInfo.from} ${W.andAbove}` : `${groupInfo.from} ${W.to} ${group.upTo}`})`,
+    formula: `${baseStr} × 365 × ${pct(group.basicPercent)} ÷ 12 (${times.toFixed(4)} ${wordOf(groupUnit)}: ${W.group} ${group.upTo === null ? `${groupInfo.from} ${W.andAbove}` : `${groupInfo.from} ${W.to} ${group.upTo}`})`,
     legalBasis: [BASIS.avg, BASIS.cap],
     criteria,
   });
@@ -553,6 +640,7 @@ function estimateLey73(ctx: Ley73Context, input: Ley73Input, options: Ley73Optio
   let percentOfVejez = 100;
   let beforeMinimum = vejez;
   if (kind === 'cesantia') {
+    c.notify('cesantia-unemployed', 'info', N['cesantia-unemployed']({ basis: W.unemployed73 }));
     if (ageForTable !== age) c.notify('six-month-rule', 'info', N['six-month-rule']({ age, used: ageForTable }));
     if (ageForTable < LEY73.vejezAge) {
       percentOfVejez = CESANTIA_PERCENT[ageForTable as 60 | 61 | 62 | 63 | 64];
@@ -565,6 +653,10 @@ function estimateLey73(ctx: Ley73Context, input: Ley73Input, options: Ley73Optio
         legalBasis: [BASIS.cesantia],
       });
       beforeMinimum = vejez.add(amount(cut));
+      if (options.limitAfterAge) {
+        const share = R(percentOfVejez).div(HUNDRED);
+        beforeMinimum = Rational.min(withFamily.mul(share), Rational.max(salaryMonthly, pension.mul(share))).round(2);
+      }
     }
   }
 
@@ -588,20 +680,22 @@ function estimateLey73(ctx: Ley73Context, input: Ley73Input, options: Ley73Optio
 
   // ---------------------------------------------------------------- 11% increase (decree of 2001, reformed 2004)
   let total = floored;
+  const eleven = floored.mul(R(LEY73.increaseFactor).sub(Rational.ONE)).round(2);
+  const both = { a: formatPesos(floored.add(eleven)), b: formatPesos(floored) };
   if (!floorApplied || elevenOnMinimum) {
     const inc = add({
       id: 'increase-11',
       label: L['increase-11'],
       kind: 'add',
-      value: floored.mul(R(LEY73.increaseFactor).sub(Rational.ONE)),
+      value: eleven,
       formula: `11% × ${formatPesos(floored)}`,
       legalBasis: [BASIS.transitory2001b],
       criteria: [...CRITERIA.factor],
     });
     total = floored.add(amount(inc));
-    if (floorApplied) c.notify('eleven-on-minimum', 'info', N['eleven-on-minimum']({}));
+    if (floorApplied) c.notify('eleven-on-minimum', 'warning', N['eleven-on-minimum'](both));
   } else {
-    c.notify('eleven-not-on-minimum', 'info', N['eleven-not-on-minimum']({}));
+    c.notify('eleven-not-on-minimum', 'warning', N['eleven-not-on-minimum'](both));
   }
 
   if (ctx.publishedMinimumWage) {
@@ -668,5 +762,6 @@ function estimateLey73(ctx: Ley73Context, input: Ley73Input, options: Ley73Optio
     conservation,
     modalidad40: m40,
     alternatives: [],
+    otherReadings: [],
   };
 }

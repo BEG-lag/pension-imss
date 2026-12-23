@@ -1,5 +1,5 @@
 import { bandOf } from './bands.ts';
-import { PensionInputError, collector, int, item, num, oneOf, parseAmount, parseInteger, parsePositive, type Collector } from './common.ts';
+import { PensionInputError, assertFactor, collector, int, item, num, oneOf, parseAmount, parseInteger, parsePositive, type Collector } from './common.ts';
 import {
   CUOTA_SOCIAL,
   CUOTA_SOCIAL_2023_HIGH,
@@ -10,7 +10,7 @@ import {
   weeksRequiredIn,
 } from './data/ley97.ts';
 import { bienestarCapOn } from './data/indicators.ts';
-import { addMonthsClamped, formatISODate, toDayNumber, type CivilDate } from './dates.ts';
+import { addDays, addMonthsClamped, formatISODate, toDayNumber, type CivilDate } from './dates.ts';
 import { LABELS, NOTICES, WORDS } from './messages.ts';
 import { formatPesos, money, moneyToRational } from './money.ts';
 import { Rational, q } from './rational.ts';
@@ -22,6 +22,10 @@ export interface Ley97Context {
   readonly retirementDate: CivilDate;
   readonly retirementAge: { readonly years: number; readonly months: number };
   readonly monthsToRetirement: number;
+  /** Months before `retirementDate` in which the birthday may fall: 1, or 12 without the months of the age. */
+  readonly birthdayMargin: 1 | 12;
+  /** Weeks recognized today. */
+  readonly currentWeeks: number;
   readonly weeksAtRetirement: number;
   /** Weeks contributed per year until retirement (0 to 52). */
   readonly weeksPerYear: Rational;
@@ -98,7 +102,49 @@ function byCalendarYear(from: CivilDate, to: CivilDate, of: (year: number) => Ra
   return first.mul(Rational.of(before, total)).add(second.mul(Rational.of(total - before, total)));
 }
 
+/**
+ * Ley 97 estimate. The weeks required rise every January 1 and only the age is
+ * known, not the birthday: when it may fall in the year before and the result
+ * changes with it, a warning gives both.
+ */
 export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result {
+  const main = estimateLey97(ctx, input);
+  const year = ctx.retirementDate.year;
+  const earliest = addDays(addMonthsClamped(ctx.retirementDate, -ctx.birthdayMargin), 1);
+  const newYear: CivilDate = { year, month: 1, day: 1 };
+  if (toDayNumber(earliest) >= toDayNumber(newYear) || toDayNumber(ctx.asOf) >= toDayNumber(newYear) || weeksRequiredIn(year - 1) === weeksRequiredIn(year)) {
+    return main;
+  }
+  const retirementDate = addDays(newYear, -1);
+  const gap = R(toDayNumber(ctx.retirementDate) - toDayNumber(retirementDate)).div(DAYS);
+  const other = estimateLey97(
+    {
+      ...ctx,
+      retirementDate,
+      monthsToRetirement: Math.max(0, ctx.monthsToRetirement - Number(gap.mul(R(12)).floor())),
+      weeksAtRetirement: Math.max(ctx.currentWeeks, Number(R(ctx.weeksAtRetirement).sub(ctx.weeksPerYear.mul(gap)).floor())),
+    },
+    input,
+  );
+  const topped = (r: Ley97Result): boolean => r.items.some((i) => i.id === 'guaranteed-complement');
+  const sameTable = main.guaranteedPension?.amount.centavos === other.guaranteedPension?.amount.centavos;
+  if (main.requirements.met === other.requirements.met && (sameTable || !(topped(main) || topped(other)))) return main;
+  const W = WORDS[ctx.locale];
+  const outcome = (r: Ley97Result): string =>
+    r.monthlyPension ? `${r.monthlyPension.formatted} ${W.perMonth}` : `${W.noPension} ${r.lumpSum?.formatted ?? ''}`.trim();
+  const message = NOTICES[ctx.locale]['year-change']({
+    age: ctx.retirementAge.years,
+    year,
+    before: year - 1,
+    weeksBefore: int(other.requirements.weeksRequired),
+    weeksAfter: int(main.requirements.weeksRequired),
+    a: outcome(other),
+    b: outcome(main),
+  });
+  return { ...main, notices: [{ code: 'year-change', level: 'warning', message }, ...main.notices] };
+}
+
+function estimateLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result {
   const { locale } = ctx;
   const W = WORDS[locale];
   const L = LABELS[locale];
@@ -139,7 +185,8 @@ export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result 
   const realReturn = parseAmount(a.realReturnPercent, 'ley97.assumptions.realReturnPercent', R(DEFAULTS.realReturnPercent));
   const growth = parseAmount(a.salaryGrowthPercent, 'ley97.assumptions.salaryGrowthPercent', R(DEFAULTS.salaryGrowthPercent));
   const payoutRate = parseAmount(a.payoutRatePercent, 'ley97.assumptions.payoutRatePercent', R(DEFAULTS.payoutRatePercent));
-  const csFactor = parseAmount(a.cuotaSocialFactor, 'ley97.assumptions.cuotaSocialFactor', R(DEFAULTS.cuotaSocialFactor));
+  const csField = 'ley97.assumptions.cuotaSocialFactor';
+  const csFactor = assertFactor(parseAmount(a.cuotaSocialFactor, csField, R(DEFAULTS.cuotaSocialFactor)), csField);
   for (const [field, value] of [
     ['realReturnPercent', realReturn],
     ['salaryGrowthPercent', growth],
@@ -268,6 +315,7 @@ export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result 
   const ageOk = age >= LEY97.cesantiaAge;
   const weeksOk = weeks >= weeksRequired;
   const kind = ageOk && weeksOk ? (age >= LEY97.vejezAge ? 'vejez' : 'cesantia') : null;
+  if (kind === 'cesantia') c.notify('cesantia-unemployed', 'info', N['cesantia-unemployed']({ basis: W.unemployed97 }));
   c.notify('weeks-required', 'info', N['weeks-required']({ year, weeks: int(weeksRequired) }));
 
   const assumptions: Ley97Result['assumptions'] = {

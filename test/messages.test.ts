@@ -18,10 +18,8 @@ const PARAMS = {
   days: '2,607',
   inAverage: '104',
   salary: '$2,932.75',
-  before: '$600.00',
   rate: '14.438',
   limit: '$9,582.47',
-  used: 61,
   minimum: '$9,582.47',
   pg: '$3,919.90',
   asked: '$2,932.75',
@@ -37,6 +35,15 @@ const PARAMS = {
   r: '3',
   g: '0',
   rp: '3',
+  c: '$16,000.00',
+  from: '2024-06-24',
+  d60: '2024-07-23',
+  d65: '2029-07-23',
+  basis: 'LSS 1997 art. 154',
+  used: '$440.87',
+  before: 2026,
+  weeksBefore: '875',
+  weeksAfter: '900',
 };
 
 describe('messages', () => {

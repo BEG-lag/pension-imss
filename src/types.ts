@@ -10,7 +10,11 @@ export type Regime = 'ley73' | 'ley97';
 /** Minimum-wage area of the worker (only used by Ley 97 contribution bands). */
 export type Zone = 'general' | 'zlfn';
 
-/** An age in completed years plus months (0 to 11). */
+/**
+ * An age in completed years plus months (0 to 11). Leave the months out when
+ * they are not known: the birthday is then uncertain by up to a year, not a
+ * month, and the notices that depend on it say so.
+ */
 export interface Age {
   readonly years: number;
   readonly months?: number;
@@ -103,7 +107,7 @@ export interface Ley97Input {
   readonly zone?: Zone;
   /** Projection assumptions. Every default is an explicit, editable assumption, not a forecast. */
   readonly assumptions?: {
-    /** Real (after inflation) annual return of the AFORE until retirement, percent. Default 3. */
+    /** Real (after inflation) annual return of the AFORE until retirement, net of its fees, percent. Default 3. */
     readonly realReturnPercent?: Decimalish;
     /** Real annual salary growth until retirement, percent. Default 0. */
     readonly salaryGrowthPercent?: Decimalish;
@@ -111,7 +115,7 @@ export interface Ley97Input {
     readonly payoutYears?: number;
     /** Real annual rate credited during the payout, percent. Default 3. */
     readonly payoutRatePercent?: Decimalish;
-    /** Multiplier for the printed cuota social amounts (INPC update since 2020). Default 1. */
+    /** Multiplier for the printed cuota social amounts (INPC update since 2020), from 1 to 3. Default 1. */
     readonly cuotaSocialFactor?: Decimalish;
   };
 }
@@ -119,13 +123,20 @@ export interface Ley97Input {
 /** Debatable points. Every default is documented in the README and in docs/reglas.md. */
 export interface Ley73Options {
   /**
-   * Unit used to express the average salary in "veces" (group of art. 167)
-   * and to compute the upper limit. Default `uma`: after the de-indexation
-   * reform (DOF 2016-01-27) the Segunda Sala of the SCJN held that the limit
-   * of art. 33 is quantified in UMA (amparo directo 1/2023, 2023-04-19).
-   * `minimum-wage` follows the literal text of arts. 33 and 167.
+   * Unit of the upper limit of art. 33 and, unless `groupUnit` says otherwise,
+   * of the group of art. 167. Default `uma`: the Segunda Sala of the SCJN held
+   * that the limit is quantified in UMA (amparo directo 1/2023, 2023-04-19,
+   * paragraph 178). `minimum-wage` follows the literal text of arts. 33 and 167.
    */
   readonly unit?: 'uma' | 'minimum-wage';
+  /**
+   * Unit used to place the average salary in a group of art. 167. Default: the
+   * same as `unit`. That ruling does not mention art. 167 or its groups, and
+   * the article speaks of the Salario Mínimo General: using the UMA here is an
+   * assumption of this library, and the amount under the literal reading is
+   * always reported (`otherReadings`).
+   */
+  readonly groupUnit?: 'uma' | 'minimum-wage';
   /**
    * Upper limit of the average salary, in times the unit. Default 10 (art. 33
    * LSS 1973; jurisprudence 2a./J. 85/2010, 2a./J. 164/2019, 2a./J. 14/2021).
@@ -140,9 +151,10 @@ export interface Ley73Options {
   readonly ageRounding?: 'completed-years' | 'six-month-rule';
   /**
    * Apply the 11% increase to a pension raised to the minimum. Default true
-   * (IMSS practice: minimum pension = 1 minimum wage x 1.11). False follows a
+   * (minimum pension = 1 minimum wage x 1.11, the figure reported by the
+   * press; no official IMSS document with it was found). False follows a
    * literal reading of the 2004 decree (inciso a raises to one minimum wage;
-   * the increases of incisos a and b do not add up).
+   * the increases of incisos a and b do not add up). Both amounts are reported.
    */
   readonly elevenPercentOnMinimum?: boolean;
 }
@@ -173,7 +185,7 @@ export interface PensionInput {
   readonly indicators?: {
     readonly umaDaily?: Decimalish;
     readonly minimumWageDaily?: Decimalish;
-    /** INPC factor applied to the pensión garantizada table. */
+    /** INPC factor applied to the pensión garantizada table, from 1 to 3. */
     readonly guaranteedPensionFactor?: Decimalish;
   };
 }
@@ -249,6 +261,29 @@ export interface Ley73Alternative {
   readonly difference: Money;
 }
 
+/**
+ * - `unit-uma`: cap and art. 167 group in UMA.
+ * - `group-minimum-wage`: cap in UMA, group in minimum wages.
+ * - `unit-minimum-wage`: cap and group in minimum wages.
+ * - `minimum-with-11`, `minimum-without-11`: the 11% over the minimum pension.
+ * - `limit-after-age`: the art. 169 limit applied after the art. 171 percentage.
+ */
+export type Ley73ReadingCode =
+  | 'unit-uma'
+  | 'group-minimum-wage'
+  | 'unit-minimum-wage'
+  | 'minimum-with-11'
+  | 'minimum-without-11'
+  | 'limit-after-age';
+
+/** The pension when only the point named by `code` is read another way. */
+export interface Ley73Reading {
+  readonly code: Ley73ReadingCode;
+  readonly monthlyPension: Money;
+  /** Amount above (positive) or below (negative) the main result. */
+  readonly difference: Money;
+}
+
 export interface Ley73Result extends RegimeResult {
   readonly regime: 'ley73';
   readonly salary: {
@@ -258,9 +293,12 @@ export interface Ley73Result extends RegimeResult {
     readonly cap: Money;
     /** Average after the cap: the base of the pension. */
     readonly base: Money;
-    /** Base in times the unit, 4 decimals, and the group of art. 167. */
+    /** Base in times `groupUnit`, 4 decimals, and the group of art. 167. */
     readonly times: string;
+    /** Unit of the cap (art. 33). */
     readonly unit: 'uma' | 'minimum-wage';
+    /** Unit of the group (art. 167). */
+    readonly groupUnit: 'uma' | 'minimum-wage';
     readonly group: { readonly from: string; readonly upTo: string | null; readonly basicPercent: string; readonly incrementPercent: string };
   };
   /** Years of increments (may end in .5). */
@@ -268,6 +306,11 @@ export interface Ley73Result extends RegimeResult {
   /** Age used for the art. 171 table. */
   readonly ageForTable: number;
   readonly percentOfVejez: number;
+  /**
+   * `coversRetirement` only compares the pension date with `keptUntil` (or the
+   * new weeks with art. 183). False is not a loss of rights: see the notices
+   * when age 60 or 65 was reached before `keptUntil`.
+   */
   readonly conservation: { readonly lastContributionDate: string; readonly keptUntil: string; readonly days: number; readonly coversRetirement: boolean } | null;
   readonly modalidad40: {
     readonly weeks: number;
@@ -284,6 +327,12 @@ export interface Ley73Result extends RegimeResult {
    * the options requested.
    */
   readonly alternatives: readonly Ley73Alternative[];
+  /**
+   * Amounts under another reading of the unit, of the 11% over the minimum and
+   * of the art. 169 limit, only when they change the pension. Each one changes
+   * that point alone and keeps the rest of the options.
+   */
+  readonly otherReadings: readonly Ley73Reading[];
 }
 
 /** Twelve months from the estimate date (the last one may be shorter). */

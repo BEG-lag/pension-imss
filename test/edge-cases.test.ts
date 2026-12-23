@@ -167,9 +167,9 @@ describe('Ley 73 eligibility and options', () => {
     const r = calculatePension({ ...base73, options: { ley73: { unit: 'minimum-wage' } } });
     expect(codes(r.ley73?.notices)).toContain('unit-minimum-wage');
     expect(r.ley73?.items.find((i) => i.id === 'basic')?.criteria).toEqual([
-      '2a./J. 85/2010',
-      '2a./J. 164/2019 (10a.) (reg. 2021504)',
-      '2a./J. 14/2021 (11a.) (reg. 2023912)',
+      'Tope del art. 33: 2a./J. 85/2010 (reg. 164218) (citado en el AD 1/2023)',
+      'Tope del art. 33: 2a./J. 164/2019 (10a.) (reg. 2021504) (citado en el AD 1/2023)',
+      'Tope del art. 33: 2a./J. 14/2021 (11a.) (reg. 2023912) (citado en el AD 1/2023)',
     ]);
   });
 

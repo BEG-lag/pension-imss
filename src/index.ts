@@ -13,6 +13,8 @@ export type {
   CalculateOptions,
   IndicatorInfo,
   Ley73Alternative,
+  Ley73Reading,
+  Ley73ReadingCode,
   Ley73Input,
   Ley73Options,
   Ley73Result,

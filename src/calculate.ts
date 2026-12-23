@@ -1,4 +1,4 @@
-import { PensionInputError, collector, parseAmount, parseInteger } from './common.ts';
+import { PensionInputError, assertFactor, collector, parseAmount, parseInteger } from './common.ts';
 import {
   guaranteedPensionUpdateOn,
   inpcOf,
@@ -48,6 +48,8 @@ export function calculatePension(input: PensionInput, options: CalculateOptions 
   const asOfISO = formatISODate(asOf);
   const currentAge = parseAge(input.currentAge, 'currentAge');
   const retirementAge = parseAge(input.retirementAge, 'retirementAge');
+  const currentMonths = input.currentAge.months as unknown;
+  const monthsKnown = currentMonths !== undefined && currentMonths !== '';
   const monthsToRetirement = retirementAge.years * 12 + retirementAge.months - (currentAge.years * 12 + currentAge.months);
   if (monthsToRetirement < 0) throw new PensionInputError('retirementAge', 'must not be lower than the current age');
   const retirementDate = addMonthsClamped(asOf, monthsToRetirement);
@@ -88,6 +90,11 @@ export function calculatePension(input: PensionInput, options: CalculateOptions 
     if (value.isZero()) throw new PensionInputError('indicators.minimumWageDaily', 'must be greater than zero');
     minimumWage = { value, zlfn: mwEntry ? q(mwEntry.zlfn) : value, source: null, overridden: true, outdated: false };
     c.notify('minimum-wage-override', 'info', N['minimum-wage-override']({ value: formatPesos(value) }));
+    // The manual value is the general one: the border zone has its own.
+    if (input.ley97?.zone === 'zlfn') {
+      const code = mwEntry ? 'border-official' : 'border-manual';
+      c.notify(code, 'warning', N[code]({ value: formatPesos(value), used: formatPesos(minimumWage.zlfn), date: asOfISO }));
+    }
   } else if (mwEntry) {
     minimumWage = { value: q(mwEntry.general), zlfn: q(mwEntry.zlfn), source: mwEntry.source, overridden: false, outdated: false };
   } else {
@@ -95,8 +102,8 @@ export function calculatePension(input: PensionInput, options: CalculateOptions 
   }
   let pgFactor: { value: Rational; overridden: boolean; outdated: boolean } | null = null;
   if (ind.guaranteedPensionFactor !== undefined && ind.guaranteedPensionFactor !== '') {
-    const value = parseAmount(ind.guaranteedPensionFactor, 'indicators.guaranteedPensionFactor', Rational.ZERO);
-    if (value.isZero()) throw new PensionInputError('indicators.guaranteedPensionFactor', 'must be greater than zero');
+    const field = 'indicators.guaranteedPensionFactor';
+    const value = assertFactor(parseAmount(ind.guaranteedPensionFactor, field, Rational.ZERO), field);
     pgFactor = { value, overridden: true, outdated: false };
     c.notify('pg-override', 'info', N['pg-override']({ value: value.toFixed(6) }));
   } else {
@@ -125,6 +132,7 @@ export function calculatePension(input: PensionInput, options: CalculateOptions 
   // ---------------------------------------------------------------- regimes
   const ley73Available = input.registeredBefore1997 === true;
   let ley73: PensionResult['ley73'] = null;
+  if (ley73Available && !input.ley73 && input.ley97) c.notify('ley73-missing', 'warning', N['ley73-missing']({}));
   if (input.ley73) {
     if (!ley73Available) {
       c.notify('ley73-not-available', 'warning', N['ley73-not-available']({}));
@@ -133,6 +141,7 @@ export function calculatePension(input: PensionInput, options: CalculateOptions 
         {
           locale,
           asOf,
+          currentAge: { years: currentAge.years, months: monthsKnown ? currentAge.months : null },
           retirementDate,
           retirementAge,
           weeksAtRetirement,
@@ -161,6 +170,8 @@ export function calculatePension(input: PensionInput, options: CalculateOptions 
           retirementDate,
           retirementAge,
           monthsToRetirement,
+          birthdayMargin: monthsKnown ? 1 : 12,
+          currentWeeks,
           weeksAtRetirement,
           weeksPerYear: monthsToRetirement > 0 ? perYear : Rational.ZERO,
           uma: uma.value,

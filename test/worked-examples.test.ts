@@ -189,7 +189,7 @@ describe('Example C: the debatable cap (10 x UMA, 25 x UMA, 10 x minimum wage)',
     expect(codes).toContain('cap-applied');
     expect(codes).toContain('unit-uma');
     expect(r.ley73?.items.find((i) => i.id === 'basic')?.criteria).toContain(
-      'Amparo directo 1/2023, Segunda Sala, 19-04-2023 (precedente obligatorio)',
+      'Tope del art. 33: Amparo directo 1/2023, Segunda Sala, 19-04-2023 (precedente obligatorio)',
     );
   });
 
