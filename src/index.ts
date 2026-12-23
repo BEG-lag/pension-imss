@@ -49,8 +49,10 @@ export {
   INDICATORS_VERIFIED_ON,
   minimumWageOn,
   umaOn,
+  lastUmaBefore,
   inpcOf,
   guaranteedPensionUpdateOn,
+  lastGuaranteedPensionUpdateBefore,
 } from './data/indicators.ts';
 export type { MinimumWageEntry, UmaEntry, InpcEntry, OfficialSource, GuaranteedPensionUpdate } from './data/indicators.ts';
 export { incrementYears, article167Group, conservationDays, modalidad40Rate } from './ley73.ts';

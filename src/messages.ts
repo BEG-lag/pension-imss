@@ -129,6 +129,10 @@ const noticesEs = {
     'La Ley 73 sólo puede elegirla quien se inscribió en el IMSS antes del 1 de julio de 1997 (LSS 1997, transitorio Tercero). Se omitió ese cálculo.',
   'ley97-pre-reform': (p: Params) =>
     `Una pensión en ${s(p, 'year')} es anterior a la reforma de 2020 (en vigor desde 2021); ese supuesto no se modela.`,
+  'uma-outdated': (p: Params) =>
+    `[BRECHA DE DATO] Esta versión no tiene la UMA vigente el ${s(p, 'date')}: se usó la última cargada, ${s(p, 'value')} diarios, que rigió hasta el ${s(p, 'until')}. El INEGI la publica en enero y entra en vigor el 1 de febrero. Captúrala en las opciones para un resultado al día.`,
+  'pg-outdated': (p: Params) =>
+    `[BRECHA DE DATO] La pensión garantizada usa el último factor INPC cargado (${s(p, 'value')}), que rigió hasta el ${s(p, 'until')}. El monto vigente se actualiza cada febrero y será mayor si hubo inflación (LSS 1997 art. 170).`,
   'uma-override': (p: Params) => `Se usó una UMA capturada manualmente: ${s(p, 'value')} diarios.`,
   'minimum-wage-override': (p: Params) => `Se usó un salario mínimo capturado manualmente: ${s(p, 'value')} diarios.`,
   'pg-override': (p: Params) => `Se usó un factor de actualización de la pensión garantizada capturado manualmente: ${s(p, 'value')}.`,
@@ -174,6 +178,8 @@ const noticesEs = {
     `Con la regla de los seis meses (último párrafo del art. 171 en el texto de 1973) la edad de ${s(p, 'age')} años y seis meses o más se tomó como ${s(p, 'used')}.`,
   'minimum-applied': (p: Params) =>
     `La pensión se elevó a la mínima de un salario mínimo mensual, ${s(p, 'minimum')} (LSS 1973 art. 168; decreto de 2001, art. Décimo Cuarto Transitorio, inciso a).`,
+  'minimum-published': (p: Params) =>
+    `Ya está publicado el salario mínimo que rige desde el ${s(p, 'date')}: ${s(p, 'value')} diarios. Si te pensionas con él, tu pensión no podría ser menor que ${s(p, 'minimum')} al mes. El resultado de arriba usa el salario mínimo de la fecha del cálculo.`,
   'eleven-on-minimum': () =>
     'El 11% se aplicó también sobre la pensión mínima, como lo hace el IMSS (pensión mínima de 1 salario mínimo × 1.11). Puedes cambiarlo en las opciones.',
   'eleven-not-on-minimum': () =>
@@ -217,6 +223,10 @@ const noticesEn: Record<NoticeCode, Template> = {
     'Only people first registered with the IMSS before July 1, 1997 can choose Ley 73 (LSS 1997, transitorio Tercero). That estimate was skipped.',
   'ley97-pre-reform': (p) =>
     `A pension in ${s(p, 'year')} predates the 2020 reform (in force since 2021); that case is not modeled.`,
+  'uma-outdated': (p) =>
+    `[DATA GAP] This version does not have the UMA in force on ${s(p, 'date')}: the last one bundled was used, ${s(p, 'value')} a day, in force until ${s(p, 'until')}. The INEGI publishes it in January and it takes effect on February 1. Enter it in the options for an up-to-date result.`,
+  'pg-outdated': (p) =>
+    `[DATA GAP] The guaranteed pension uses the last INPC factor bundled (${s(p, 'value')}), in force until ${s(p, 'until')}. The amount is updated every February and will be higher if there was inflation (LSS 1997 art. 170).`,
   'uma-override': (p) => `A manually entered UMA was used: ${s(p, 'value')} a day.`,
   'minimum-wage-override': (p) => `A manually entered minimum wage was used: ${s(p, 'value')} a day.`,
   'pg-override': (p) => `A manually entered update factor for the guaranteed pension was used: ${s(p, 'value')}.`,
@@ -258,6 +268,8 @@ const noticesEn: Record<NoticeCode, Template> = {
     `Under the six-month rule (last paragraph of art. 171 in the 1973 text), an age of ${s(p, 'age')} years and six months or more was taken as ${s(p, 'used')}.`,
   'minimum-applied': (p) =>
     `The pension was raised to the minimum of one monthly minimum wage, ${s(p, 'minimum')} (LSS 1973 art. 168; 2001 decree, art. Décimo Cuarto Transitorio, inciso a).`,
+  'minimum-published': (p) =>
+    `The minimum wage in force from ${s(p, 'date')} is already published: ${s(p, 'value')} a day. If you retire under it, your pension could not be lower than ${s(p, 'minimum')} a month. The result above uses the minimum wage of the estimate date.`,
   'eleven-on-minimum': () =>
     'The 11% was also applied on the minimum pension, as the IMSS does (minimum pension of 1 minimum wage × 1.11). You can change it in the options.',
   'eleven-not-on-minimum': () =>

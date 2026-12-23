@@ -244,12 +244,13 @@ Los criterios judiciales se citan por número y, cuando se verificó, por regist
 
 ## Valores oficiales
 
-Verificados contra su publicación oficial el 2026-11-17. Viven en [`src/data/indicators.ts`](src/data/indicators.ts) con su fuente; para fechas fuera de estas tablas hay que capturar el valor, nunca se adivina.
+Verificados contra su publicación oficial el 2026-11-17 (el salario mínimo de 2027, el 2026-12-23). Viven en [`src/data/indicators.ts`](src/data/indicators.ts) con su fuente. La UMA 2027 se publica en enero y entra en vigor el 1 de febrero de 2027: mientras no se actualice la herramienta, las fechas posteriores usan la UMA y el factor INPC de 2026 con un aviso visible, por un año como máximo. Sin salario mínimo publicado (desde 2028) el cálculo se detiene con un error y pide el valor.
 
 | Indicador | Valor | Vigencia | Fuente |
 |---|---|---|---|
 | UMA 2026 | $117.31 diarios | 2026-02-01 a 2027-01-31 | [INEGI](https://www.inegi.org.mx/temas/uma/), [DOF 09-01-2026](https://dof.gob.mx/nota_detalle.php?codigo=5778072&fecha=09/01/2026) |
 | UMA 2016 a 2025 | $73.04, $75.49, $80.60, $84.49, $86.88, $89.62, $96.22, $103.74, $108.57, $113.14 | febrero a enero | [INEGI](https://www.inegi.org.mx/temas/uma/) |
+| Salario mínimo general 2027 | $348.12 diarios (ZLFN $462.91) | 2027 | [CONASAMI, DOF 21-12-2026](https://sidof.segob.gob.mx/notas/5808309) |
 | Salario mínimo general 2026 | $315.04 diarios (ZLFN $440.87) | 2026 | [CONASAMI, DOF 09-12-2025](https://dof.gob.mx/nota_detalle.php?codigo=5775534&fecha=09/12/2025) |
 | Salario mínimo general 2016 a 2025 | $73.04, $80.04 ($88.36 desde el 1-dic-2017), $88.36, $102.68, $123.22, $141.70, $172.87, $207.44, $248.93, $278.80 | años calendario | Tablas de CONASAMI, ver [`docs/reglas.md`](docs/reglas.md) |
 | INPC diciembre 2019 / diciembre 2025 | 105.934 / 143.042 | | [INEGI](https://www.inegi.org.mx/contenidos/saladeprensa/boletines/2026/inpc/inpc_2q2026_01.pdf) |

@@ -48,18 +48,23 @@ export interface FormState {
   pgFactor: string;
 }
 
-/** Last date covered by every bundled official table. */
+/** Last date covered by every bundled official table (after it, the result carries a warning or an error). */
 export const LAST_BUNDLED_DATE = [MINIMUM_WAGES, UMA_VALUES]
   .map((t) => t[t.length - 1]?.to ?? '')
   .sort()[0] as string;
 
-/** Today (local calendar), clamped to the bundled tables. */
+/**
+ * Today (local calendar). Never moved back to the bundled tables: when an
+ * official value is missing for today, the library warns or stops.
+ */
 export function defaultAsOf(today: Date = new Date()): string {
-  const iso = `${String(today.getFullYear())}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  return iso > LAST_BUNDLED_DATE ? LAST_BUNDLED_DATE : iso;
+  return `${String(today.getFullYear())}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 }
 
-/** Sample shown on first visit (same facts as the README example). */
+/**
+ * Sample shown on first visit (same facts as the README example). The page
+ * replaces the date with today's: see `exampleState`.
+ */
 export const EXAMPLE: FormState = {
   asOf: '2026-11-17',
   age: '58',
@@ -97,6 +102,11 @@ export const EXAMPLE: FormState = {
   mw: '',
   pgFactor: '',
 };
+
+/** The sample, estimated on the given date. */
+export function exampleState(asOf: string): FormState {
+  return { ...EXAMPLE, asOf };
+}
 
 export function emptyState(asOf: string): FormState {
   return {

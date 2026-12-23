@@ -97,7 +97,7 @@ describe('input validation', () => {
 
   it('requires overrides outside the bundled tables', () => {
     expect(fieldOf(() => calculatePension({ ...base73, asOf: '2015-06-01' }))).toBe('indicators.umaDaily');
-    expect(fieldOf(() => calculatePension({ ...base73, asOf: '2027-01-15' }))).toBe('indicators.minimumWageDaily');
+    expect(fieldOf(() => calculatePension({ ...base73, asOf: '2028-01-15' }))).toBe('indicators.minimumWageDaily');
     const r = calculatePension({ ...base73, asOf: '2027-06-01', indicators: { umaDaily: '121.00', minimumWageDaily: '350.00' } });
     expect(r.indicators.uma).toMatchObject({ overridden: true, source: null });
     expect(codes(r.notices)).toEqual(expect.arrayContaining(['uma-override', 'minimum-wage-override']));
@@ -322,7 +322,7 @@ describe('Ley 97 cases', () => {
     expect(r.ley97?.guaranteedPension?.factor).toBe('1.000000');
     expect(codes(r.ley97?.notices)).toContain('pg-not-updated');
     const o = calculatePension({ ...at2025, indicators: { guaranteedPensionFactor: '1.30' } });
-    expect(o.indicators.guaranteedPensionFactor).toEqual({ value: '1.300000', overridden: true });
+    expect(o.indicators.guaranteedPensionFactor).toEqual({ value: '1.300000', overridden: true, outdated: false });
     expect(codes(o.notices)).toContain('pg-override');
   });
 

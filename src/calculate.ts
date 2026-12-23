@@ -1,5 +1,13 @@
 import { PensionInputError, collector, parseAmount, parseInteger } from './common.ts';
-import { guaranteedPensionUpdateOn, inpcOf, minimumWageOn, umaOn, type OfficialSource } from './data/indicators.ts';
+import {
+  guaranteedPensionUpdateOn,
+  inpcOf,
+  lastGuaranteedPensionUpdateBefore,
+  lastUmaBefore,
+  minimumWageOn,
+  umaOn,
+  type OfficialSource,
+} from './data/indicators.ts';
 import { addMonthsClamped, formatISODate, parseISODate } from './dates.ts';
 import { computeLey73 } from './ley73.ts';
 import { computeLey97 } from './ley97.ts';
@@ -59,46 +67,61 @@ export function calculatePension(input: PensionInput, options: CalculateOptions 
   // ---------------------------------------------------------------- indicators
   const ind = input.indicators ?? {};
   const umaEntry = umaOn(asOfISO);
-  let uma: { value: Rational; source: OfficialSource | null; overridden: boolean };
+  const oldUma = umaEntry ? undefined : lastUmaBefore(asOfISO);
+  let uma: { value: Rational; source: OfficialSource | null; overridden: boolean; outdated: boolean };
   if (ind.umaDaily !== undefined && ind.umaDaily !== '') {
     const value = parseAmount(ind.umaDaily, 'indicators.umaDaily', Rational.ZERO);
     if (value.isZero()) throw new PensionInputError('indicators.umaDaily', 'must be greater than zero');
-    uma = { value, source: null, overridden: true };
+    uma = { value, source: null, overridden: true, outdated: false };
     c.notify('uma-override', 'info', N['uma-override']({ value: formatPesos(value) }));
   } else if (umaEntry) {
-    uma = { value: q(umaEntry.daily), source: umaEntry.source, overridden: false };
+    uma = { value: q(umaEntry.daily), source: umaEntry.source, overridden: false, outdated: false };
+  } else if (oldUma) {
+    uma = { value: q(oldUma.daily), source: oldUma.source, overridden: false, outdated: true };
+    c.notify('uma-outdated', 'warning', N['uma-outdated']({ value: formatPesos(q(oldUma.daily)), date: asOfISO, until: oldUma.to }));
   } else {
     throw new PensionInputError('indicators.umaDaily', `no official UMA is bundled for ${asOfISO}; pass it explicitly`);
   }
   const mwEntry = minimumWageOn(asOfISO);
-  let minimumWage: { value: Rational; zlfn: Rational; source: OfficialSource | null; overridden: boolean };
+  let minimumWage: { value: Rational; zlfn: Rational; source: OfficialSource | null; overridden: boolean; outdated: boolean };
   if (ind.minimumWageDaily !== undefined && ind.minimumWageDaily !== '') {
     const value = parseAmount(ind.minimumWageDaily, 'indicators.minimumWageDaily', Rational.ZERO);
     if (value.isZero()) throw new PensionInputError('indicators.minimumWageDaily', 'must be greater than zero');
-    minimumWage = { value, zlfn: mwEntry ? q(mwEntry.zlfn) : value, source: null, overridden: true };
+    minimumWage = { value, zlfn: mwEntry ? q(mwEntry.zlfn) : value, source: null, overridden: true, outdated: false };
     c.notify('minimum-wage-override', 'info', N['minimum-wage-override']({ value: formatPesos(value) }));
   } else if (mwEntry) {
-    minimumWage = { value: q(mwEntry.general), zlfn: q(mwEntry.zlfn), source: mwEntry.source, overridden: false };
+    minimumWage = { value: q(mwEntry.general), zlfn: q(mwEntry.zlfn), source: mwEntry.source, overridden: false, outdated: false };
   } else {
     throw new PensionInputError('indicators.minimumWageDaily', `no official minimum wage is bundled for ${asOfISO}; pass it explicitly`);
   }
-  let pgFactor: { value: Rational; overridden: boolean } | null = null;
+  let pgFactor: { value: Rational; overridden: boolean; outdated: boolean } | null = null;
   if (ind.guaranteedPensionFactor !== undefined && ind.guaranteedPensionFactor !== '') {
     const value = parseAmount(ind.guaranteedPensionFactor, 'indicators.guaranteedPensionFactor', Rational.ZERO);
     if (value.isZero()) throw new PensionInputError('indicators.guaranteedPensionFactor', 'must be greater than zero');
-    pgFactor = { value, overridden: true };
+    pgFactor = { value, overridden: true, outdated: false };
     c.notify('pg-override', 'info', N['pg-override']({ value: value.toFixed(6) }));
   } else {
-    const update = guaranteedPensionUpdateOn(asOfISO);
+    const inForce = guaranteedPensionUpdateOn(asOfISO);
+    const update = inForce ?? lastGuaranteedPensionUpdateBefore(asOfISO);
     const from = update ? inpcOf(update.inpcFrom) : undefined;
     const to = update ? inpcOf(update.inpcTo) : undefined;
-    if (from && to) pgFactor = { value: q(to.value).div(q(from.value)), overridden: false };
+    if (from && to) pgFactor = { value: q(to.value).div(q(from.value)), overridden: false, outdated: !inForce };
+    if (pgFactor?.outdated && input.ley97 && update) {
+      c.notify('pg-outdated', 'warning', N['pg-outdated']({ value: pgFactor.value.toFixed(6), until: update.to }));
+    }
   }
 
   c.notify('real-terms', 'info', N['real-terms']({ date: asOfISO }));
   if (monthsToRetirement > 0 && (!umaOn(retirementISO) || !minimumWageOn(retirementISO))) {
     c.notify('future-values', 'info', N['future-values']({ date: retirementISO }));
   }
+
+  // A minimum wage already published for the retirement date raises the minimum pension (Ley 73).
+  const mwAtRetirement = minimumWage.overridden ? undefined : minimumWageOn(retirementISO);
+  const publishedMinimumWage =
+    monthsToRetirement > 0 && mwAtRetirement && mwEntry && mwAtRetirement.from > mwEntry.from
+      ? { value: q(mwAtRetirement.general), from: mwAtRetirement.from }
+      : null;
 
   // ---------------------------------------------------------------- regimes
   const ley73Available = input.registeredBefore1997 === true;
@@ -118,6 +141,7 @@ export function calculatePension(input: PensionInput, options: CalculateOptions 
           contributing,
           uma: uma.value,
           minimumWage: minimumWage.value,
+          publishedMinimumWage,
         },
         input.ley73,
         input.options?.ley73,
@@ -159,10 +183,11 @@ export function calculatePension(input: PensionInput, options: CalculateOptions 
     c.notify(code, 'info', N[code]({ diff: formatPesos(diff) }));
   }
 
-  const info = (x: { value: Rational; source: OfficialSource | null; overridden: boolean }): IndicatorInfo => ({
+  const info = (x: { value: Rational; source: OfficialSource | null; overridden: boolean; outdated: boolean }): IndicatorInfo => ({
     daily: money(x.value),
     source: x.source,
     overridden: x.overridden,
+    outdated: x.outdated,
   });
 
   return {
@@ -174,7 +199,7 @@ export function calculatePension(input: PensionInput, options: CalculateOptions 
     indicators: {
       uma: info(uma),
       minimumWage: info(minimumWage),
-      guaranteedPensionFactor: pgFactor ? { value: pgFactor.value.toFixed(6), overridden: pgFactor.overridden } : null,
+      guaranteedPensionFactor: pgFactor ? { value: pgFactor.value.toFixed(6), overridden: pgFactor.overridden, outdated: pgFactor.outdated } : null,
     },
     ley73Available,
     ley73,

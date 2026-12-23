@@ -247,12 +247,13 @@ Judicial criteria are cited by number and, when verified, by registry number (_r
 
 ## Official data
 
-Values checked against their official publications on 2026-11-17. They live in [`src/data/indicators.ts`](src/data/indicators.ts) with their sources; dates outside these tables require an explicit override, never a guess.
+Values checked against their official publications on 2026-11-17 (the 2027 minimum wage, on 2026-12-23). They live in [`src/data/indicators.ts`](src/data/indicators.ts) with their sources. The UMA 2027 is published in January and takes effect on February 1, 2027: until an update ships, later dates use the 2026 UMA and INPC factor with a visible warning, for one year at most. Without a published minimum wage (from 2028) the calculation stops with an error and asks for the value.
 
 | Indicator | Value | In force | Source |
 |---|---|---|---|
 | UMA 2026 | $117.31 daily | 2026-02-01 to 2027-01-31 | [INEGI](https://www.inegi.org.mx/temas/uma/), [DOF 2026-01-09](https://dof.gob.mx/nota_detalle.php?codigo=5778072&fecha=09/01/2026) |
 | UMA 2016 to 2025 | $73.04, $75.49, $80.60, $84.49, $86.88, $89.62, $96.22, $103.74, $108.57, $113.14 | February to January | [INEGI](https://www.inegi.org.mx/temas/uma/) |
+| Minimum wage 2027, general | $348.12 daily (ZLFN $462.91) | 2027 | [CONASAMI, DOF 2026-12-21](https://sidof.segob.gob.mx/notas/5808309) |
 | Minimum wage 2026, general | $315.04 daily (ZLFN $440.87) | 2026 | [CONASAMI, DOF 2025-12-09](https://dof.gob.mx/nota_detalle.php?codigo=5775534&fecha=09/12/2025) |
 | Minimum wage 2016 to 2025, general | $73.04, $80.04 ($88.36 from 2017-12-01), $88.36, $102.68, $123.22, $141.70, $172.87, $207.44, $248.93, $278.80 | calendar years | CONASAMI tables, see [`docs/reglas.md`](docs/reglas.md) |
 | INPC December 2019 / December 2025 | 105.934 / 143.042 | | [INEGI](https://www.inegi.org.mx/contenidos/saladeprensa/boletines/2026/inpc/inpc_2q2026_01.pdf) |

@@ -2,7 +2,8 @@
  * Official economic indicators used by the estimator.
  *
  * Every value below was checked against its official publication on
- * 2026-11-17 (see docs/reglas.md for the links). Values that could not be
+ * 2026-11-17, and those added later on `INDICATORS_VERIFIED_ON` (see
+ * docs/reglas.md for the links). Values that could not be
  * verified are not bundled: pass them as an explicit override instead
  * (`PensionInput.indicators`). Nothing here is a projection.
  */
@@ -142,6 +143,19 @@ export const MINIMUM_WAGES: readonly MinimumWageEntry[] = [
       secondaryUrl: 'https://www.gob.mx/cms/uploads/attachment/file/1041076/Tabla_de_Salarios_M_nimos_2026.pdf',
     },
   },
+  {
+    from: '2027-01-01',
+    to: '2027-12-31',
+    general: '348.12',
+    zlfn: '462.91',
+    source: {
+      issuer: CONASAMI,
+      title:
+        'Resolución del H. Consejo de Representantes de la Comisión Nacional de los Salarios Mínimos que fija los salarios mínimos generales y profesionales que habrán de regir a partir del 1 de enero de 2027',
+      dofDate: '2026-12-21',
+      url: 'https://sidof.segob.gob.mx/notas/5808309',
+    },
+  },
 ];
 
 const INEGI_UMA_PAGE = 'https://www.inegi.org.mx/temas/uma/';
@@ -253,7 +267,7 @@ export const GUARANTEED_PENSION_UPDATES: readonly GuaranteedPensionUpdate[] = [
 ];
 
 /** Date on which the values above were last checked against the official sources. */
-export const INDICATORS_VERIFIED_ON = '2026-11-17';
+export const INDICATORS_VERIFIED_ON = '2026-12-23';
 
 function findByDate<T extends { from: string; to: string }>(table: readonly T[], isoDate: string): T | undefined {
   // ISO dates compare correctly as strings.
@@ -266,6 +280,29 @@ export function minimumWageOn(isoDate: string): MinimumWageEntry | undefined {
 
 export function umaOn(isoDate: string): UmaEntry | undefined {
   return findByDate(UMA_VALUES, isoDate);
+}
+
+/**
+ * How long the last published UMA (or INPC factor) may stand in for the next
+ * one, always with a visible warning. The INEGI publishes the UMA in January
+ * and it takes effect on February 1, so a copy of this library that has not
+ * been updated keeps working for one year, never silently.
+ */
+function outdatedLast<T extends { from: string; to: string }>(table: readonly T[], isoDate: string): T | undefined {
+  const last = table[table.length - 1];
+  if (!last || isoDate <= last.to) return undefined;
+  const limit = `${String(Number(last.to.slice(0, 4)) + 1)}${last.to.slice(4)}`;
+  return isoDate <= limit ? last : undefined;
+}
+
+/** The last UMA bundled, for a date up to one year after it expired. */
+export function lastUmaBefore(isoDate: string): UmaEntry | undefined {
+  return outdatedLast(UMA_VALUES, isoDate);
+}
+
+/** The last update of the pensión garantizada bundled, for a date up to one year after it expired. */
+export function lastGuaranteedPensionUpdateBefore(isoDate: string): GuaranteedPensionUpdate | undefined {
+  return outdatedLast(GUARANTEED_PENSION_UPDATES, isoDate);
 }
 
 export function inpcOf(month: string): InpcEntry | undefined {

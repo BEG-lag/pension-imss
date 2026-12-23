@@ -17,7 +17,6 @@ import {
 import { isUiKey, t, type UiKey } from './i18n.ts';
 import { renderResult } from './render.ts';
 import {
-  EXAMPLE,
   LAST_BUNDLED_DATE,
   TEXT_FIELDS,
   decodeLocale,
@@ -25,6 +24,7 @@ import {
   defaultAsOf,
   emptyState,
   encodeState,
+  exampleState,
   regimesOf,
   toInput,
   type FormState,
@@ -53,7 +53,7 @@ function announce(text: string): void {
 const today = defaultAsOf();
 let locale: Locale = decodeLocale(location.search);
 const fromUrl = decodeState(location.search, today);
-let state: FormState = fromUrl ?? { ...EXAMPLE };
+let state: FormState = fromUrl ?? exampleState(today);
 let showingExample = fromUrl === null;
 
 // ------------------------------------------------------------------ i18n

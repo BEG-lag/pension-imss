@@ -8,6 +8,7 @@ import {
   defaultAsOf,
   emptyState,
   encodeState,
+  exampleState,
   regimesOf,
   toInput,
   type FormState,
@@ -62,10 +63,13 @@ describe('shareable URL state', () => {
     expect(decodeState('?lang=en', '2026-05-05')).toBeNull();
   });
 
-  it('defaults the estimate date to today, clamped to the bundled tables', () => {
-    expect(LAST_BUNDLED_DATE).toBe('2026-12-31');
+  it('defaults the estimate date to today and never goes back to the bundled tables', () => {
+    // The minimum wage runs to 2027-12-31 and the UMA to 2027-01-31.
+    expect(LAST_BUNDLED_DATE).toBe('2027-01-31');
     expect(defaultAsOf(new Date(2026, 4, 9))).toBe('2026-05-09');
-    expect(defaultAsOf(new Date(2031, 0, 1))).toBe('2026-12-31');
+    expect(defaultAsOf(new Date(2027, 2, 1))).toBe('2027-03-01');
+    expect(defaultAsOf(new Date(2031, 0, 1))).toBe('2031-01-01');
+    expect(exampleState('2027-03-01')).toEqual({ ...EXAMPLE, asOf: '2027-03-01' });
   });
 });
 

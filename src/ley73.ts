@@ -21,6 +21,8 @@ export interface Ley73Context {
   readonly contributing: boolean;
   readonly uma: Rational;
   readonly minimumWage: Rational;
+  /** Minimum wage already published for the retirement date, when it is later than the one of `asOf`. */
+  readonly publishedMinimumWage: { readonly value: Rational; readonly from: string } | null;
 }
 
 const R = (s: string | number): Rational => q(s);
@@ -460,6 +462,23 @@ export function computeLey73(ctx: Ley73Context, input: Ley73Input, options: Ley7
     if (floorApplied) c.notify('eleven-on-minimum', 'info', N['eleven-on-minimum']({}));
   } else {
     c.notify('eleven-not-on-minimum', 'info', N['eleven-not-on-minimum']({}));
+  }
+
+  if (ctx.publishedMinimumWage) {
+    const next = monthlyOf(ctx.publishedMinimumWage.value).round(2);
+    const factor = elevenOnMinimum ? R(LEY73.increaseFactor) : Rational.ONE;
+    const nextTotal = next.mul(factor).round(2);
+    if (nextTotal.gt(total)) {
+      c.notify(
+        'minimum-published',
+        'warning',
+        N['minimum-published']({
+          date: ctx.publishedMinimumWage.from,
+          value: formatPesos(ctx.publishedMinimumWage.value),
+          minimum: formatPesos(nextTotal),
+        }),
+      );
+    }
   }
 
   const totalItem = add({

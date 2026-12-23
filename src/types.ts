@@ -134,7 +134,10 @@ export interface PensionInput {
   /** Required to estimate Ley 97. */
   readonly ley97?: Ley97Input;
   readonly options?: { readonly ley73?: Ley73Options };
-  /** Overrides for official values, required for dates outside the bundled tables. */
+  /**
+   * Overrides for official values. The minimum wage is required for dates outside the bundled table; the last UMA
+   * and INPC factor stand in for one more year, with a warning.
+   */
   readonly indicators?: {
     readonly umaDaily?: Decimalish;
     readonly minimumWageDaily?: Decimalish;
@@ -270,6 +273,8 @@ export interface IndicatorInfo {
   readonly daily: Money;
   readonly source: OfficialSource | null;
   readonly overridden: boolean;
+  /** True when the value for the date is not published (or not bundled) yet and the last one was used, with a warning. */
+  readonly outdated: boolean;
 }
 
 export interface PensionResult {
@@ -283,7 +288,7 @@ export interface PensionResult {
   readonly indicators: {
     readonly uma: IndicatorInfo;
     readonly minimumWage: IndicatorInfo;
-    readonly guaranteedPensionFactor: { readonly value: string; readonly overridden: boolean } | null;
+    readonly guaranteedPensionFactor: { readonly value: string; readonly overridden: boolean; readonly outdated: boolean } | null;
   };
   readonly ley73Available: boolean;
   readonly ley73: Ley73Result | null;
