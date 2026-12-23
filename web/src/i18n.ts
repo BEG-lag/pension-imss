@@ -11,18 +11,6 @@ const es = {
   'hero.kicker': 'Ley del Seguro Social 1973 y 1997 · UMA 2026, salario mínimo 2026 y 2027',
   'hero.title.a': '¿Cuánto me tocará',
   'hero.title.b': 'de pensión?',
-  'review.title':
-    'En revisión: no tomes decisiones con este resultado',
-  'review.lead':
-    'Una auditoría del 23 de diciembre de 2026 encontró reglas que faltan. Mientras las corregimos, confirma cualquier cifra con el IMSS.',
-  'review.m40':
-    'Modalidad 40: no decidas pagar cuotas con esta cifra. Falta el límite que el IMSS fijó en octubre de 2026 para inscripciones nuevas: hasta el último salario más una UMA. También puede contar dos veces las mismas semanas.',
-  'review.fpb':
-    'Ley 97 desde los 65 años: no incluye el complemento del Fondo de Pensiones para el Bienestar, que puede aumentar la pensión.',
-  'review.y2027':
-    'Retiros en 2027: faltan el salario mínimo nuevo y el requisito de 900 semanas de la Ley 97.',
-  'review.daily':
-    'El salario se captura por día, no por mes.',
   'hero.lead':
     'Estima tu pensión de vejez o de cesantía en edad avanzada del IMSS con la Ley 73 y con la Ley 97, con la fórmula y el artículo de cada paso. Los puntos que los tribunales discuten son opciones. Todo se calcula en tu navegador.',
   'form.example': 'Datos de ejemplo. Cámbialos por los tuyos.',
@@ -217,18 +205,6 @@ const en: Record<UiKey, string> = {
   'hero.kicker': 'Ley del Seguro Social 1973 and 1997 · 2026 UMA, 2026 and 2027 minimum wage',
   'hero.title.a': 'How much will my',
   'hero.title.b': 'pension be?',
-  'review.title':
-    'Under review: do not make decisions based on this result',
-  'review.lead':
-    'An audit on December 23, 2026 found missing rules. While we fix them, confirm any figure with the IMSS.',
-  'review.m40':
-    'Modalidad 40: do not decide to pay contributions based on this figure. It lacks the limit the IMSS set in October 2026 for new enrollments: up to the last salary plus one UMA. It may also count the same weeks twice.',
-  'review.fpb':
-    'Ley 97 from age 65: it does not include the supplement from the Fondo de Pensiones para el Bienestar, which may raise the pension.',
-  'review.y2027':
-    'Retirement in 2027: the new minimum wage and the 900-week requirement under Ley 97 are missing.',
-  'review.daily':
-    'Enter the salary per day, not per month.',
   'hero.lead':
     'Estimate your IMSS old-age (vejez) or cesantía pension under Ley 73 and Ley 97, with the formula and the article of every step. Points courts disagree on are options. Everything runs in your browser.',
   'form.example': 'Sample data. Replace it with yours.',
