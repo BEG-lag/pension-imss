@@ -126,7 +126,10 @@ export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result 
   for (const asked of [lifetime, lastYear]) {
     if (asked.gt(sbcCap)) c.notify('salary-over-25', 'warning', N['salary-over-25']({ asked: formatPesos(asked), cap: formatPesos(sbcCap) }));
   }
-  if (sbc.lt(minimumWage)) sbc = minimumWage;
+  if (sbc.lt(minimumWage)) {
+    c.notify('sbc-raised', 'warning', N['sbc-raised']({ asked: formatPesos(sbc), min: formatPesos(minimumWage) }));
+    sbc = minimumWage;
+  }
   const balance = input.balance ?? {};
   const rcv = parseAmount(balance.rcv, 'ley97.balance.rcv', Rational.ZERO);
   const housing = parseAmount(balance.housing, 'ley97.balance.housing', Rational.ZERO);

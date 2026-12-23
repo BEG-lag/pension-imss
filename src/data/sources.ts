@@ -93,9 +93,9 @@ export const LAW_SOURCES: readonly LawSource[] = [
   },
   {
     id: 'fpb-2024',
-    title: 'Decreto que crea el Fondo de Pensiones para el Bienestar (transitorio Segundo, inciso c)',
+    title: 'Decreto que crea el Fondo de Pensiones para el Bienestar, transitorio Segundo, inciso c) (reproducido en la LFPRH)',
     date: '2024-04-30',
-    url: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LSS.pdf',
+    url: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPRH.pdf',
   },
   {
     id: 'imss-fpb',

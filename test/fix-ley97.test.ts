@@ -86,6 +86,17 @@ describe('Fondo de Pensiones para el Bienestar', () => {
   });
 });
 
+describe('current salary below the minimum wage', () => {
+  it('is raised to the minimum wage (LSS 1997 art. 28) with a warning, not in silence', () => {
+    const r = run({ lifetimeAverageDailySalary: 300, currentDailySalary: 300, balance: { rcv: 200000 } });
+    expect(r?.bienestarComplement?.recentDailySalary.amount).toBe('315.04');
+    expect(notice(r, 'sbc-raised')?.level).toBe('warning');
+    expect(notice(r, 'sbc-raised')?.message).toContain('$300.00');
+    expect(notice(run({ lifetimeAverageDailySalary: 300, balance: { rcv: 200000 } }), 'sbc-raised')?.message).toContain('$300.00');
+    expect(notice(run({ lifetimeAverageDailySalary: 315.04, currentDailySalary: 315.04 }), 'sbc-raised')).toBeUndefined();
+  });
+});
+
 describe('5% employer housing contribution (Ley del INFONAVIT art. 29 fr. II)', () => {
   // 35 to 65, SBC 600, 500 weeks, RCV 200,000 and housing 150,000.
   const base: Case = {

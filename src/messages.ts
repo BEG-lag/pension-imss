@@ -223,6 +223,8 @@ const noticesEs = {
   // ---------------------------------------------------------------- Ley 97
   'sbc-capped': (p: Params) =>
     `Capturaste un salario base de cotización de ${s(p, 'asked')} diarios y el máximo es de 25 UMA (${s(p, 'cap')}; LSS 1997 art. 28); se usó ese máximo. ¿Es tu salario mensual? Divídelo entre 30.4.`,
+  'sbc-raised': (p: Params) =>
+    `Capturaste un salario actual de ${s(p, 'asked')} diarios, menor al salario mínimo; se usó el mínimo, ${s(p, 'min')}, porque es la base menor con la que se puede cotizar (LSS 1997 art. 28).`,
   'salary-over-25': (p: Params) =>
     `Capturaste un salario de ${s(p, 'asked')} diarios, más de lo que se puede registrar ante el IMSS (25 UMA, ${s(p, 'cap')}; LSS 1997 art. 28). ¿Es un salario mensual? El dato va por día: con uno mensual, el resultado está equivocado.`,
   'pre-2023': () =>
@@ -357,6 +359,8 @@ const noticesEn: Record<NoticeCode, Template> = {
     'If you choose Ley 73 you also receive your retiro subaccount (SAR 92 and retiro 97); the cesantía y vejez savings go to the Federal Government (LSS 1997, transitorio Décimo Tercero).',
   'sbc-capped': (p) =>
     `You entered a salario base de cotización of ${s(p, 'asked')} a day and the maximum is 25 UMA (${s(p, 'cap')}; LSS 1997 art. 28); that maximum was used. Is it your monthly salary? Divide it by 30.4.`,
+  'sbc-raised': (p) =>
+    `You entered a current salary of ${s(p, 'asked')} a day, below the minimum wage; the minimum, ${s(p, 'min')}, was used because it is the lowest base that can be registered (LSS 1997 art. 28).`,
   'salary-over-25': (p) =>
     `You entered a salary of ${s(p, 'asked')} a day, more than can be registered with the IMSS (25 UMA, ${s(p, 'cap')}; LSS 1997 art. 28). Is it a monthly salary? The figure is per day: with a monthly one, the result is wrong.`,
   'pre-2023': () => 'For years before 2023 the 3.150% employer rate was used and the pre-reform cuota social was not included.',
