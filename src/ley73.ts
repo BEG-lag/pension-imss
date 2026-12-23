@@ -2,11 +2,11 @@ import { ARTICLE_167_TABLE, CESANTIA_PERCENT, LEY73 } from './data/ley73.ts';
 import { employerCvRate, LEY97 } from './data/ley97.ts';
 import { bandOf } from './bands.ts';
 import { PensionInputError, collector, int, item, num, oneOf, parseAmount, parseInteger, parsePositive, pct, type Collector } from './common.ts';
-import { addDays, formatISODate, parseISODate, toDayNumber, type CivilDate } from './dates.ts';
+import { addDays, addMonthsClamped, formatISODate, parseISODate, toDayNumber, type CivilDate } from './dates.ts';
 import { LABELS, NOTICES, WORDS } from './messages.ts';
 import { formatPesos, money, moneyToRational } from './money.ts';
 import { Rational, q } from './rational.ts';
-import type { Ley73Input, Ley73Options, Ley73Result, LineItem, Locale } from './types.ts';
+import type { Ley73Input, Ley73Options, Ley73Result, LineItem, Locale, Modalidad40Enrollment } from './types.ts';
 
 export interface Ley73Context {
   readonly locale: Locale;
@@ -17,8 +17,9 @@ export interface Ley73Context {
   readonly weeksAtRetirement: number;
   /** Weeks recognized today. */
   readonly currentWeeks: number;
-  /** True when more weeks are projected before retirement. */
-  readonly contributing: boolean;
+  readonly monthsToRetirement: number;
+  /** Ordinary weeks contributed per year until retirement (0 to 52). */
+  readonly weeksPerYear: Rational;
   readonly uma: Rational;
   readonly minimumWage: Rational;
   /** Minimum wage already published for the retirement date, when it is later than the one of `asOf`. */
@@ -46,6 +47,7 @@ const BASIS = {
   transitory2001b: 'Decreto DOF 20-12-2001, art. Décimo Cuarto Transitorio, inc. b) (reformado DOF 05-01-2004)',
   aguinaldo: 'LSS 1973 art. 167, último párrafo',
   m40: 'LSS 1997 art. 218',
+  m40Agreement: 'IMSS, Consejo Técnico, acuerdo ACDO.AS2.HCT.101026/302.P.DG (DOF 21-10-2026)',
 } as const;
 
 const CRITERIA = {
@@ -116,6 +118,122 @@ export function modalidad40Rate(year: number, band: number): Rational {
   ].reduce((acc, p) => acc.add(R(p)), Rational.ZERO);
 }
 
+/**
+ * Salary, limits and weeks of a Modalidad 40 period paid at the end of the
+ * working life. Its weeks replace the ordinary ones of the same period: they
+ * are never added on top, and cannot exceed the weeks left until retirement.
+ */
+function modalidad40Plan(
+  ctx: Ley73Context,
+  input: NonNullable<Ley73Input['modalidad40']>,
+  m40Weeks: number,
+  c: Collector,
+): { salary: Rational; maximum: Rational; enrollment: Modalidad40Enrollment; weeksAtRetirement: number } {
+  const N = NOTICES[ctx.locale];
+  const field = 'ley73.modalidad40';
+  const available = Number(Rational.of(52 * ctx.monthsToRetirement, 12).floor());
+  if (m40Weeks > available) {
+    throw new PensionInputError(`${field}.weeks`, `must be at most ${available}, the weeks between the estimate date and retirement`);
+  }
+  const enrollment = oneOf(
+    input.enrollment,
+    ['new', 'before-2026-10-22'] as const,
+    `${field}.enrollment`,
+    formatISODate(ctx.asOf) >= LEY97.modalidad40NewRuleFrom ? 'new' : 'before-2026-10-22',
+  );
+  const isNew = enrollment === 'new';
+  const last = parseAmount(input.lastDailySalary, `${field}.lastDailySalary`, Rational.ZERO).round(2);
+  if (isNew && last.isZero()) {
+    throw new PensionInputError(`${field}.lastDailySalary`, 'is required for enrollments since 2026-10-22: it limits the salary');
+  }
+  const general = ctx.uma.mul(R(LEY97.sbcCapTimes)).round(2);
+  const newRule = last.add(ctx.uma).round(2);
+  const maximum = Rational.max(isNew ? Rational.min(newRule, general) : general, ctx.minimumWage);
+  const minimum = isNew ? Rational.max(Rational.min(last, maximum), ctx.minimumWage) : ctx.minimumWage;
+
+  let salary = parsePositive(input.dailySalary, `${field}.dailySalary`).round(2);
+  if (salary.gt(maximum)) {
+    const code = isNew && newRule.lt(general) ? 'm40-salary-over-new-limit' : 'm40-salary-capped';
+    c.notify(code, 'warning', N[code]({ asked: formatPesos(salary), cap: formatPesos(maximum), last: formatPesos(last), value: formatPesos(ctx.uma) }));
+    salary = maximum;
+  } else if (salary.lt(minimum)) {
+    c.notify('m40-salary-raised', 'warning', N['m40-salary-raised']({ asked: formatPesos(salary), minimum: formatPesos(minimum) }));
+    salary = minimum;
+  }
+  c.notify(isNew ? 'm40-new' : 'm40-before', 'warning', N[isNew ? 'm40-new' : 'm40-before']({ cap: formatPesos(maximum), value: formatPesos(ctx.uma) }));
+
+  const ordinaryYears = Rational.of(ctx.monthsToRetirement, 12).sub(Rational.of(m40Weeks, 52));
+  const ordinary = Number(R(ctx.currentWeeks).add(ctx.weeksPerYear.mul(ordinaryYears)).floor());
+  return { salary, maximum, enrollment, weeksAtRetirement: ordinary + m40Weeks };
+}
+
+/**
+ * Conservación de derechos (LSS 1973 art. 182) and recognition of the earlier
+ * weeks when contributions start again (art. 183). Never silent: without the
+ * date of the baja, an estimate with no more contributions carries a warning.
+ */
+function checkConservation(
+  ctx: Ley73Context,
+  input: Ley73Input,
+  m40: Ley73Result['modalidad40'],
+  weeksAtRetirement: number,
+  c: Collector,
+): Ley73Result['conservation'] {
+  const N = NOTICES[ctx.locale];
+  const given = input.lastContributionDate !== undefined && input.lastContributionDate !== '';
+  const stopped = ctx.weeksPerYear.isZero();
+  const after = (a: CivilDate, b: CivilDate): boolean => toDayNumber(a) > toDayNumber(b);
+  // First new contribution: today if the person keeps working (or already pays
+  // Modalidad 40); otherwise the start of the Modalidad 40 period, if any.
+  const contributing = !stopped && ctx.monthsToRetirement > 0;
+  let reentry: CivilDate | null = null;
+  if (contributing || m40?.enrollment === 'before-2026-10-22') reentry = ctx.asOf;
+  else if (m40) reentry = addDays(ctx.retirementDate, -7 * m40.weeks);
+
+  if (!given) {
+    if (!stopped || m40?.enrollment === 'before-2026-10-22') return null;
+    const days = conservationDays(ctx.currentWeeks);
+    const until = addDays(ctx.asOf, days);
+    const code = after(reentry ?? ctx.retirementDate, until) ? 'conservation-short' : 'conservation-ask';
+    c.notify(code, 'warning', N[code]({ until: formatISODate(until), days: int(days), weeks: int(ctx.currentWeeks) }));
+    return null;
+  }
+
+  const baja = parseISODate(input.lastContributionDate ?? '');
+  if (!baja) throw new PensionInputError('ley73.lastContributionDate', 'expected a valid date "YYYY-MM-DD"');
+  if (after(baja, ctx.asOf)) throw new PensionInputError('ley73.lastContributionDate', 'must not be after the estimate date');
+  const days = conservationDays(ctx.currentWeeks);
+  const until = addDays(baja, days);
+  const untilISO = formatISODate(until);
+  const result = (coversRetirement: boolean): Ley73Result['conservation'] => ({
+    lastContributionDate: formatISODate(baja),
+    keptUntil: untilISO,
+    days,
+    coversRetirement,
+  });
+
+  if (!reentry) {
+    const covers = !after(ctx.retirementDate, until);
+    const code = covers ? 'conservation-ok' : 'conservation-lost';
+    c.notify(code, covers ? 'info' : 'warning', N[code]({ until: untilISO, days: int(days), weeks: int(ctx.currentWeeks) }));
+    return result(covers);
+  }
+  if (m40?.enrollment === 'new') {
+    const deadline = addMonthsClamped(baja, 12 * LEY97.modalidad40ApplicationYears);
+    if (after(reentry, deadline)) c.notify('m40-late', 'warning', N['m40-late']({ until: formatISODate(deadline) }));
+  }
+  // Art. 183: up to three years away, or with the rights still alive, every week
+  // counts at once; up to six years, after 26 new weeks; beyond, after 52.
+  const alive = !after(reentry, until);
+  const over = (years: number): boolean => after(reentry, addMonthsClamped(baja, 12 * years));
+  const required = alive || !over(3) ? 0 : over(6) ? 52 : 26;
+  const newWeeks = weeksAtRetirement - ctx.currentWeeks;
+  const ok = newWeeks >= required;
+  const code = ok ? 'conservation-reentry-ok' : 'conservation-reentry-short';
+  c.notify(code, ok ? 'info' : 'warning', N[code]({ until: untilISO, required, weeks: int(ctx.currentWeeks), newWeeks: int(newWeeks) }));
+  return result(ok);
+}
+
 export function computeLey73(ctx: Ley73Context, input: Ley73Input, options: Ley73Options = {}): Ley73Result {
   const { locale } = ctx;
   const W = WORDS[locale];
@@ -152,30 +270,30 @@ export function computeLey73(ctx: Ley73Context, input: Ley73Input, options: Ley7
   if (input.modalidad40) {
     const m40Weeks = Number(parseAmount(input.modalidad40.weeks, 'ley73.modalidad40.weeks', Rational.ZERO).floor());
     if (m40Weeks > 0) {
-      let m40Salary = parsePositive(input.modalidad40.dailySalary, 'ley73.modalidad40.dailySalary').round(2);
-      const sbcCap = ctx.uma.mul(R(LEY97.sbcCapTimes)).round(2);
-      if (m40Salary.gt(sbcCap)) {
-        c.notify('m40-salary-capped', 'warning', N['m40-salary-capped']({ cap: formatPesos(sbcCap) }));
-        m40Salary = sbcCap;
-      }
+      const plan = modalidad40Plan(ctx, input.modalidad40, m40Weeks, c);
       const inAverage = Math.min(m40Weeks, LEY73.averageWeeks);
-      average = m40Salary
+      average = plan.salary
         .mul(R(inAverage))
         .add(average250.mul(R(LEY73.averageWeeks - inAverage)))
         .div(R(LEY73.averageWeeks))
         .round(2);
-      weeks += m40Weeks;
-      const band = bandOf(m40Salary, ctx.minimumWage, ctx.uma);
-      const rate = modalidad40Rate(ctx.asOf.year, band);
-      const monthlyCost = monthlyOf(m40Salary).mul(rate).div(HUNDRED);
-      m40 = { weeks: m40Weeks, dailySalary: money(m40Salary), monthlyCost: money(monthlyCost), ratePercent: rate.toFixed(3) };
+      weeks = plan.weeksAtRetirement;
+      const rate = modalidad40Rate(ctx.asOf.year, bandOf(plan.salary, ctx.minimumWage, ctx.uma));
+      m40 = {
+        weeks: m40Weeks,
+        dailySalary: money(plan.salary),
+        maximum: money(plan.maximum),
+        enrollment: plan.enrollment,
+        monthlyCost: money(monthlyOf(plan.salary).mul(rate).div(HUNDRED)),
+        ratePercent: rate.toFixed(3),
+      };
       c.notify(
         'm40-average',
         'info',
         N['m40-average']({
           weeks: int(m40Weeks),
           inAverage: int(inAverage),
-          salary: formatPesos(m40Salary),
+          salary: formatPesos(plan.salary),
           before: formatPesos(average250),
           average: formatPesos(average),
         }),
@@ -238,25 +356,7 @@ export function computeLey73(ctx: Ley73Context, input: Ley73Input, options: Ley7
   if (!ageOk) c.notify('age-short', 'warning', N['age-short']({ age, required: LEY73.cesantiaAge }));
 
   // ---------------------------------------------------------------- conservation of rights
-  let conservation: Ley73Result['conservation'] = null;
-  if (input.lastContributionDate !== undefined && input.lastContributionDate !== '') {
-    const baja = parseISODate(input.lastContributionDate);
-    if (!baja) throw new PensionInputError('ley73.lastContributionDate', 'expected a valid date "YYYY-MM-DD"');
-    if (toDayNumber(baja) > toDayNumber(ctx.asOf)) {
-      throw new PensionInputError('ley73.lastContributionDate', 'must not be after the estimate date');
-    }
-    const days = conservationDays(ctx.currentWeeks);
-    const until = addDays(baja, days);
-    const covers = !ctx.contributing && m40 === null ? toDayNumber(ctx.retirementDate) <= toDayNumber(until) : true;
-    conservation = { lastContributionDate: formatISODate(baja), keptUntil: formatISODate(until), days, coversRetirement: covers };
-    if (!ctx.contributing && m40 === null) {
-      c.notify(
-        covers ? 'conservation-ok' : 'conservation-lost',
-        covers ? 'info' : 'warning',
-        N[covers ? 'conservation-ok' : 'conservation-lost']({ until: formatISODate(until), days: int(days), weeks: int(ctx.currentWeeks) }),
-      );
-    }
-  }
+  const conservation = checkConservation(ctx, input, m40, weeks, c);
 
   const unmet = (): Ley73Result => {
     c.notify('ley73-not-entitled', 'warning', N['ley73-not-entitled']({}));
@@ -506,7 +606,7 @@ export function computeLey73(ctx: Ley73Context, input: Ley73Input, options: Ley7
       section: 'reference',
       value: moneyToRational(m40.monthlyCost),
       formula: `${formatPesos(moneyToRational(m40.dailySalary))} × 365 ÷ 12 × ${m40.ratePercent}% (${ctx.asOf.year})`,
-      legalBasis: [BASIS.m40, 'LSS 1997 art. 168', 'LSS 1997 art. 147', 'LSS 1997 art. 25'],
+      legalBasis: [BASIS.m40, ...(m40.enrollment === 'new' ? [BASIS.m40Agreement] : []), 'LSS 1997 art. 168', 'LSS 1997 art. 147', 'LSS 1997 art. 25'],
       estimate: true,
     });
   }

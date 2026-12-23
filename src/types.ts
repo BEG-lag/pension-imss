@@ -16,6 +16,9 @@ export interface Age {
   readonly months?: number;
 }
 
+/** When the worker enrolled in Modalidad 40, relative to the agreement in force since 2026-10-22. */
+export type Modalidad40Enrollment = 'new' | 'before-2026-10-22';
+
 export interface Ley73Input {
   /**
    * Average daily salary of the last 250 weeks of contributions (salario
@@ -36,13 +39,29 @@ export interface Ley73Input {
   readonly careAssistancePercent?: Decimalish;
   /**
    * Continuación voluntaria (Modalidad 40, LSS 1997 art. 218): weeks to be
-   * paid at the end of the working life and the registered daily salary.
+   * paid from the estimate date on, at the end of the working life, and the
+   * registered daily salary. These weeks replace the ordinary ones of the same
+   * period, so they cannot exceed the weeks left until retirement.
    */
-  readonly modalidad40?: { readonly weeks: Decimalish; readonly dailySalary: Decimalish };
+  readonly modalidad40?: {
+    readonly weeks: Decimalish;
+    readonly dailySalary: Decimalish;
+    /**
+     * `new`: enrolled on or after 2026-10-22, when the salary may go from the
+     * last one registered up to that salary plus one UMA (temporary agreement of
+     * the Consejo Técnico, DOF 2026-10-21). `before-2026-10-22`: keeps the previous
+     * conditions (up to 25 UMA) until the contracted period ends. Default: `new`
+     * for estimates dated on or after 2026-10-22.
+     */
+    readonly enrollment?: Modalidad40Enrollment;
+    /** Last daily salary registered when leaving the job (baja). Required for a `new` enrollment. */
+    readonly lastDailySalary?: Decimalish;
+  };
   /**
-   * Date of the last baja (end of contributions), "YYYY-MM-DD". When given and
-   * no more weeks are projected, the conservación de derechos period of art.
-   * 182 is checked.
+   * Date of the last baja (end of contributions), "YYYY-MM-DD", to check the
+   * conservación de derechos period of art. 182 and, if contributions start
+   * again, the weeks art. 183 asks for. Without it, an estimate with no more
+   * contributions carries a warning.
    */
   readonly lastContributionDate?: string;
 }
@@ -228,7 +247,15 @@ export interface Ley73Result extends RegimeResult {
   readonly ageForTable: number;
   readonly percentOfVejez: number;
   readonly conservation: { readonly lastContributionDate: string; readonly keptUntil: string; readonly days: number; readonly coversRetirement: boolean } | null;
-  readonly modalidad40: { readonly weeks: number; readonly dailySalary: Money; readonly monthlyCost: Money; readonly ratePercent: string } | null;
+  readonly modalidad40: {
+    readonly weeks: number;
+    readonly dailySalary: Money;
+    /** Highest daily salary allowed for this enrollment. */
+    readonly maximum: Money;
+    readonly enrollment: Modalidad40Enrollment;
+    readonly monthlyCost: Money;
+    readonly ratePercent: string;
+  } | null;
 }
 
 export interface ProjectionYear {

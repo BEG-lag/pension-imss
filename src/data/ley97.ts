@@ -76,6 +76,14 @@ export const LEY97 = {
   pensionerCareWorkerPercent: '0.375',
   /** Art. 28: upper limit of the salario base de cotización, 25 times (read as UMA since 2016). */
   sbcCapTimes: 25,
+  /**
+   * Agreement ACDO.AS2.HCT.101026/302.P.DG of the IMSS Consejo Técnico (DOF
+   * 2026-10-21): Modalidad 40 enrollments from this date may register the last
+   * salary, or up to that salary plus one UMA. Temporary measure.
+   */
+  modalidad40NewRuleFrom: '2026-10-22',
+  /** Art. 219: years from the baja to apply for the continuación voluntaria. */
+  modalidad40ApplicationYears: 5,
   /** Art. 158: early pension if the annuity exceeds the guaranteed pension by more than 30%. */
   earlyPensionMarginPercent: 30,
 } as const;

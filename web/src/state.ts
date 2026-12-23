@@ -5,7 +5,7 @@
  * No names, no CURP or NSS, no free text: a shared link reveals nothing
  * personal beyond the numbers typed in.
  */
-import { MINIMUM_WAGES, UMA_VALUES, type Locale, type PensionInput, type Zone } from '../../src/index.ts';
+import { MINIMUM_WAGES, UMA_VALUES, type Locale, type Modalidad40Enrollment, type PensionInput, type Zone } from '../../src/index.ts';
 
 export interface FormState {
   asOf: string;
@@ -24,6 +24,8 @@ export interface FormState {
   care: string;
   m40Weeks: string;
   m40Salary: string;
+  m40Last: string;
+  m40Enrollment: Modalidad40Enrollment;
   baja: string;
   // Ley 97
   lifetime: string;
@@ -81,6 +83,8 @@ export const EXAMPLE: FormState = {
   care: '',
   m40Weeks: '',
   m40Salary: '',
+  m40Last: '',
+  m40Enrollment: 'new',
   baja: '',
   lifetime: '700',
   sbc: '900',
@@ -147,6 +151,8 @@ const K = {
   care: 'aa',
   m40Weeks: 'm4',
   m40Salary: 'm4s',
+  m40Last: 'm4u',
+  m40Enrollment: 'm4i',
   baja: 'b',
   lifetime: 'sv',
   sbc: 'sb',
@@ -182,6 +188,7 @@ const TEXT_KEYS = [
   'care',
   'm40Weeks',
   'm40Salary',
+  'm40Last',
   'lifetime',
   'sbc',
   'rcv',
@@ -217,6 +224,7 @@ export function decodeState(search: string, fallbackAsOf: string): FormState | n
     before97: p.get(K.before97) === '1',
     spouse: p.get(K.spouse) === '1',
     baja: date(p.get(K.baja)),
+    m40Enrollment: p.get(K.m40Enrollment) === 'a' ? 'before-2026-10-22' : 'new',
     zone: p.get(K.zone) === 'n' ? 'zlfn' : 'general',
     unit: p.get(K.unit) === 's' ? 'minimum-wage' : 'uma',
     cap: p.get(K.cap) === '25' ? '25' : '10',
@@ -236,6 +244,7 @@ export function encodeState(s: FormState, locale: Locale): string {
   set(K.before97, s.before97 ? '1' : '');
   set(K.spouse, s.spouse ? '1' : '');
   set(K.baja, s.baja);
+  set(K.m40Enrollment, s.m40Enrollment === 'before-2026-10-22' ? 'a' : '');
   set(K.zone, s.zone === 'zlfn' ? 'n' : '');
   set(K.unit, s.unit === 'minimum-wage' ? 's' : '');
   set(K.cap, s.cap === '25' ? '25' : '');
@@ -272,7 +281,14 @@ export function toInput(s: FormState): PensionInput {
         averageDailySalary: s.avg73.trim(),
         family: { spouse: s.spouse, children: int(s.children, 0), dependentParents: int(s.parents, 0) },
         ...(opt(s.care) && { careAssistancePercent: s.care }),
-        ...(opt(s.m40Weeks) && { modalidad40: { weeks: s.m40Weeks, dailySalary: s.m40Salary.trim() === '' ? '0' : s.m40Salary.trim() } }),
+        ...(opt(s.m40Weeks) && {
+          modalidad40: {
+            weeks: s.m40Weeks,
+            dailySalary: s.m40Salary.trim() === '' ? '0' : s.m40Salary.trim(),
+            enrollment: s.m40Enrollment,
+            ...(opt(s.m40Last) && { lastDailySalary: s.m40Last }),
+          },
+        }),
         ...(opt(s.baja) && { lastContributionDate: s.baja }),
       },
     }),

@@ -159,6 +159,21 @@
               <summary data-i18n="form.m40">Modalidad 40 y conservación de derechos</summary>
               <div class="grid-2">
                 <label class="field">
+                  <span data-i18n="form.m40Enrollment">¿Cuándo te inscribiste en Modalidad 40?</span>
+                  <select id="m40Enrollment" name="m40Enrollment" aria-describedby="m40-hint">
+                    <option value="new" data-i18n="m40.new">Me inscribo ahora o desde el 22-oct-2026</option>
+                    <option value="before-2026-10-22" data-i18n="m40.before">Antes del 22-oct-2026 y sigo en ese periodo</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span data-i18n="form.m40Last">Último salario diario al darte de baja</span>
+                  <span class="money-input">
+                    <span aria-hidden="true">$</span>
+                    <input type="text" inputmode="decimal" id="m40Last" name="m40Last" aria-describedby="m40Last-hint" />
+                  </span>
+                  <small class="hint" id="m40Last-hint" data-i18n="form.m40Last.hint">Necesario si la inscripción es nueva: fija el máximo.</small>
+                </label>
+                <label class="field">
                   <span data-i18n="form.m40Weeks">Semanas que pagarás en Modalidad 40</span>
                   <input type="text" inputmode="numeric" id="m40Weeks" name="m40Weeks" aria-describedby="m40-hint" />
                 </label>
@@ -171,13 +186,14 @@
                 </label>
               </div>
               <p class="hint" id="m40-hint" data-i18n="form.m40.hint">
-                Continuación voluntaria (LSS 1997 art. 218), hasta 25 UMA. Se suman al final de tu historial.
+                Continuación voluntaria (LSS 1997 art. 218). Si te inscribes desde el 22 de octubre de 2026, el máximo es tu último salario más una UMA; antes, 25 UMA. Estas semanas sustituyen a las ordinarias del mismo periodo: captura sólo las que faltan por pagar.
               </p>
+              <p class="error" id="error-m40" role="alert" hidden></p>
               <label class="field">
                 <span data-i18n="form.baja">Fecha de tu última baja</span>
                 <input type="date" id="baja" name="baja" min="1950-01-01" max="2100-12-31" aria-describedby="baja-hint" />
                 <small class="hint" id="baja-hint" data-i18n="form.baja.hint">
-                  Si ya no cotizas: revisa si conservas derechos al cumplir la edad (art. 182).
+                  Captúrala si ya no cotizas: sin ella no se revisa si conservas derechos al cumplir la edad (art. 182).
                 </small>
               </label>
             </details>

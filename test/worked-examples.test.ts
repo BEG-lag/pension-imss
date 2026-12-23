@@ -295,6 +295,7 @@ describe('Example F: Ley 97 guaranteed pension in the transition', () => {
 });
 
 describe('Example G: Modalidad 40 for Ley 73', () => {
+  // Enrolled before 2026-10-22, so up to 25 UMA (see test/fix-m40.test.ts for new enrollments).
   // Age 58, retires at 60, stops working today (0 weeks a year) with 1,100 weeks and an
   // average of $600; pays 104 weeks of Modalidad 40 at 25 UMA = 2,932.75.
   //   new average = (104 x 2,932.75 + 146 x 600) / 250 = 392,606 / 250 = 1,570.424 -> 1,570.42
@@ -313,7 +314,7 @@ describe('Example G: Modalidad 40 for Ley 73', () => {
     retirementAge: { years: 60 },
     weeks: { current: 1100, perYear: 0 },
     registeredBefore1997: true,
-    ley73: { averageDailySalary: 600, modalidad40: { weeks: 104, dailySalary: 2932.75 } },
+    ley73: { averageDailySalary: 600, modalidad40: { weeks: 104, dailySalary: 2932.75, enrollment: 'before-2026-10-22' } },
   });
 
   it('raises the average and adds the weeks', () => {
@@ -331,7 +332,7 @@ describe('Example G: Modalidad 40 for Ley 73', () => {
       retirementAge: { years: 60 },
       weeks: { current: 1100, perYear: 0 },
       registeredBefore1997: true,
-      ley73: { averageDailySalary: 600, modalidad40: { weeks: 104, dailySalary: 2932.75 } },
+      ley73: { averageDailySalary: 600, modalidad40: { weeks: 104, dailySalary: 2932.75, enrollment: 'before-2026-10-22' } },
       options: { ley73: { capTimes: 25 } },
     });
     expect(imss.ley73?.salary.base.amount).toBe('1570.42');

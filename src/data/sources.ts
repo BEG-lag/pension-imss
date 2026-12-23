@@ -1,6 +1,7 @@
 /**
  * Legal texts and judicial decisions the rules were written and tested
- * against. All links were consulted on 2026-11-17.
+ * against. All links were consulted on 2026-11-17; the ones of October 2026
+ * and later, on 2026-12-23.
  */
 
 export interface LawSource {
@@ -83,6 +84,12 @@ export const LAW_SOURCES: readonly LawSource[] = [
     title: 'IMSS, Procedimiento para la certificación del derecho a pensión, clave 9220-003-330 (versión consultada)',
     date: '2026-11-17',
     url: 'https://www.imss.gob.mx/sites/all/statics/pdf/procedimientos/9220-003-330.pdf',
+  },
+  {
+    id: 'm40-2026',
+    title: 'IMSS, H. Consejo Técnico, acuerdo ACDO.AS2.HCT.101026/302.P.DG: medida temporal para la continuación voluntaria (Modalidad 40)',
+    date: '2026-10-21',
+    url: 'https://sidof.segob.gob.mx/notas/5801708',
   },
   {
     id: 'linfonavit',

@@ -161,6 +161,28 @@ const noticesEs = {
     `Tu conservación de derechos vence el ${s(p, 'until')} (${s(p, 'days')} días desde la baja; LSS 1973 art. 182), antes de que cumplas la edad. Para que se reconozcan tus semanas tendrías que volver a cotizar (art. 183: 26 o 52 semanas según la interrupción), por ejemplo en Modalidad 40. Valídalo con el IMSS.`,
   'm40-salary-capped': (p: Params) =>
     `El salario de Modalidad 40 no puede exceder 25 UMA (${s(p, 'cap')}); se usó ese tope (LSS 1997 art. 28).`,
+  'm40-salary-over-new-limit': (p: Params) =>
+    `Capturaste ${s(p, 'asked')} diarios para Modalidad 40, pero una inscripción desde el 22 de octubre de 2026 permite como máximo tu último salario (${s(p, 'last')}) más una UMA (${s(p, 'value')}): se usaron ${s(p, 'cap')} (acuerdo ACDO.AS2.HCT.101026/302.P.DG, punto Cuarto, DOF 21-10-2026).`,
+  'm40-salary-raised': (p: Params) =>
+    `Capturaste ${s(p, 'asked')} diarios para Modalidad 40; el salario no puede ser menor que ${s(p, 'minimum')} (tu último salario registrado o un salario mínimo general, el que sea mayor; LSS 1997 art. 218 y acuerdo DOF 21-10-2026). Se usó ese monto.`,
+  'm40-new': (p: Params) =>
+    `Inscripción nueva en Modalidad 40: desde el 22 de octubre de 2026 puedes registrar entre tu último salario y ese salario más una UMA; tu máximo es ${s(p, 'cap')} diarios. La medida es temporal, mientras el IMSS termina su análisis, y puede cambiar. Sólo cuentan las semanas desde tu solicitud, sin pagos retroactivos, y no aplica a quien cotiza como trabajador independiente (art. 13 fr. I). La prensa reporta suspensiones en juicios de amparo, sin confirmar en una fuente oficial. Confirma con el IMSS antes de pagar.`,
+  'm40-before': () =>
+    'Inscripción en Modalidad 40 anterior al 22 de octubre de 2026: conservas tus condiciones (hasta 25 UMA) sólo hasta que termine el periodo que contrataste. Después, o si te reinscribes, el máximo es tu último salario más una UMA (acuerdo ACDO.AS2.HCT.101026/302.P.DG, punto Cuarto, DOF 21-10-2026; medida temporal). Si tu periodo termina antes de las semanas que capturaste, este resultado queda alto. Captura sólo las semanas que faltan: las ya pagadas van en tus semanas reconocidas.',
+  'm40-late': (p: Params) =>
+    `El derecho a pedir la Modalidad 40 se pierde a los cinco años de la baja (LSS 1997 art. 219): el tuyo vence o venció el ${s(p, 'until')}, antes de que empiecen las semanas que capturaste. Sin una nueva alta con un patrón, este resultado no procede.`,
+  'm40-not-in-ley97': () =>
+    'La estimación de Ley 97 no incluye las cuotas ni las semanas de Modalidad 40: supone sólo las semanas por año que capturaste. Compara ambos regímenes con esa reserva.',
+  'conservation-short': (p: Params) =>
+    `Ya no cotizas y no capturaste tu fecha de baja. Aunque la baja fuera hoy, tus derechos terminarían el ${s(p, 'until')} (una cuarta parte de ${s(p, 'weeks')} semanas = ${s(p, 'days')} días; LSS 1973 art. 182), antes de que cumplas la edad: el IMSS podría negarte la pensión de arriba si no vuelves a cotizar (art. 183).`,
+  'conservation-ask': (p: Params) =>
+    `Ya no cotizas y no capturaste tu fecha de baja, así que no se revisó si conservas tus derechos. Duran ${s(p, 'days')} días desde la baja (una cuarta parte de ${s(p, 'weeks')} semanas; LSS 1973 art. 182). Captura la fecha: si ya vencieron, la pensión de arriba no procede sin volver a cotizar (art. 183).`,
+  'conservation-reentry-ok': (p: Params) =>
+    p['required'] === 0
+      ? `Al volver a cotizar se reconocen tus ${s(p, 'weeks')} semanas anteriores: tus derechos están vigentes hasta el ${s(p, 'until')} o la interrupción no pasa de tres años (LSS 1973 arts. 182 y 183).`
+      : `Tus derechos vencen el ${s(p, 'until')}, pero al volver a cotizar recuperas tus ${s(p, 'weeks')} semanas anteriores: necesitas ${s(p, 'required')} nuevas y tendrías ${s(p, 'newWeeks')} (LSS 1973 art. 183).`,
+  'conservation-reentry-short': (p: Params) =>
+    `Tus derechos vencen el ${s(p, 'until')} y al volver a cotizar necesitas ${s(p, 'required')} semanas nuevas para que se reconozcan las ${s(p, 'weeks')} anteriores; con estos datos sólo tendrías ${s(p, 'newWeeks')} (LSS 1973 arts. 182 y 183). El IMSS podría negarte la pensión de arriba.`,
   'm40-average': (p: Params) =>
     `Modalidad 40: ${s(p, 'weeks')} semanas a ${s(p, 'salary')}; ${s(p, 'inAverage')} de ellas entran en las últimas 250. Promedio: ${s(p, 'before')} antes, ${s(p, 'average')} después.`,
   'm40-requirements': (p: Params) =>
@@ -252,6 +274,28 @@ const noticesEn: Record<NoticeCode, Template> = {
   'conservation-lost': (p) =>
     `Your conservation of rights ends on ${s(p, 'until')} (${s(p, 'days')} days from the baja; LSS 1973 art. 182), before you reach the age. To have your weeks recognized you would need to contribute again (art. 183: 26 or 52 weeks depending on the gap), for example under Modalidad 40. Check with the IMSS.`,
   'm40-salary-capped': (p) => `The Modalidad 40 salary cannot exceed 25 UMA (${s(p, 'cap')}); the cap was used (LSS 1997 art. 28).`,
+  'm40-salary-over-new-limit': (p) =>
+    `You entered ${s(p, 'asked')} a day for Modalidad 40, but an enrollment since October 22, 2026 allows at most your last salary (${s(p, 'last')}) plus one UMA (${s(p, 'value')}): ${s(p, 'cap')} was used (agreement ACDO.AS2.HCT.101026/302.P.DG, item Cuarto, DOF 2026-10-21).`,
+  'm40-salary-raised': (p) =>
+    `You entered ${s(p, 'asked')} a day for Modalidad 40; the salary cannot be lower than ${s(p, 'minimum')} (your last registered salary or one general minimum wage, whichever is higher; LSS 1997 art. 218 and agreement DOF 2026-10-21). That amount was used.`,
+  'm40-new': (p) =>
+    `New enrollment in Modalidad 40: since October 22, 2026 you may register from your last salary up to that salary plus one UMA; your maximum is ${s(p, 'cap')} a day. The measure is temporary, while the IMSS finishes its review, and may change. Only weeks from your application count, with no retroactive payments, and it does not apply to people who contribute as independent workers (art. 13 fr. I). The press reports suspensions in amparo suits, not confirmed in an official source. Confirm with the IMSS before you pay.`,
+  'm40-before': () =>
+    'Enrollment in Modalidad 40 before October 22, 2026: you keep your conditions (up to 25 UMA) only until the period you contracted ends. After that, or if you enroll again, the maximum is your last salary plus one UMA (agreement ACDO.AS2.HCT.101026/302.P.DG, item Cuarto, DOF 2026-10-21; temporary measure). If your period ends before the weeks you entered, this result is too high. Enter only the weeks still to be paid: those already paid belong in your recognized weeks.',
+  'm40-late': (p) =>
+    `The right to apply for Modalidad 40 is lost five years after the baja (LSS 1997 art. 219): yours ends or ended on ${s(p, 'until')}, before the weeks you entered begin. Without a new job registration, this result does not apply.`,
+  'm40-not-in-ley97': () =>
+    'The Ley 97 estimate leaves out the contributions and weeks of Modalidad 40: it assumes only the weeks a year you entered. Compare both regimes with that in mind.',
+  'conservation-short': (p) =>
+    `You no longer contribute and did not enter the date of your baja. Even if it were today, your rights would end on ${s(p, 'until')} (a quarter of ${s(p, 'weeks')} weeks = ${s(p, 'days')} days; LSS 1973 art. 182), before you reach the age: the IMSS could deny the pension above unless you contribute again (art. 183).`,
+  'conservation-ask': (p) =>
+    `You no longer contribute and did not enter the date of your baja, so your conservation of rights was not checked. It lasts ${s(p, 'days')} days from the baja (a quarter of ${s(p, 'weeks')} weeks; LSS 1973 art. 182). Enter the date: if your rights have ended, the pension above is not due unless you contribute again (art. 183).`,
+  'conservation-reentry-ok': (p) =>
+    p['required'] === 0
+      ? `When you contribute again your ${s(p, 'weeks')} earlier weeks are recognized: your rights last until ${s(p, 'until')} or the gap is three years at most (LSS 1973 arts. 182 and 183).`
+      : `Your rights end on ${s(p, 'until')}, but contributing again recovers your ${s(p, 'weeks')} earlier weeks: you need ${s(p, 'required')} new ones and would have ${s(p, 'newWeeks')} (LSS 1973 art. 183).`,
+  'conservation-reentry-short': (p) =>
+    `Your rights end on ${s(p, 'until')} and, when you contribute again, you need ${s(p, 'required')} new weeks to have the ${s(p, 'weeks')} earlier ones recognized; with these inputs you would have only ${s(p, 'newWeeks')} (LSS 1973 arts. 182 and 183). The IMSS could deny the pension above.`,
   'm40-average': (p) =>
     `Modalidad 40: ${s(p, 'weeks')} weeks at ${s(p, 'salary')}; ${s(p, 'inAverage')} of them fall within the last 250. Average: ${s(p, 'before')} before, ${s(p, 'average')} after.`,
   'm40-requirements': (p) =>

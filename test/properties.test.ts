@@ -28,7 +28,11 @@ const arb = fc.record({
 
 type Arb = typeof arb extends fc.Arbitrary<infer T> ? T : never;
 
-function toInput(a: Arb, o: { weeks?: number; retire?: number; salary?: number; perYear?: number } = {}): PensionInput {
+/** Modalidad 40 weeks that fit before retirement (an estimate with more is rejected). */
+const fits = (a: Arb, retire: number): number => Math.min(a.m40 ?? 0, 52 * (retire - a.current));
+
+function toInput(a: Arb, o: { weeks?: number; retire?: number; salary?: number; perYear?: number; m40?: number } = {}): PensionInput {
+  const m40 = o.m40 ?? fits(a, o.retire ?? Math.max(a.current + a.extra, 60));
   return {
     asOf: AS_OF,
     currentAge: { years: a.current, months: a.months },
@@ -38,7 +42,7 @@ function toInput(a: Arb, o: { weeks?: number; retire?: number; salary?: number; 
     ley73: {
       averageDailySalary: ((o.salary ?? a.salary) / 100).toFixed(2),
       family: { spouse: a.spouse, children: a.children, dependentParents: a.parents },
-      ...(a.m40 === undefined ? {} : { modalidad40: { weeks: a.m40, dailySalary: '2500' } }),
+      ...(m40 === 0 ? {} : { modalidad40: { weeks: m40, dailySalary: '2500', enrollment: 'before-2026-10-22' } }),
     },
     ley97: {
       lifetimeAverageDailySalary: (a.lifetime / 100).toFixed(2),
@@ -112,8 +116,9 @@ describe('invariants', () => {
     fc.assert(
       fc.property(arb, (a) => {
         const at = Math.max(a.current, 60);
-        const lo = calculatePension(toInput(a, { retire: at, perYear: 52 }));
-        const hi = calculatePension(toInput(a, { retire: at + 1, perYear: 52 }));
+        const m40 = fits(a, at); // the same Modalidad 40 plan in both
+        const lo = calculatePension(toInput(a, { retire: at, perYear: 52, m40 }));
+        const hi = calculatePension(toInput(a, { retire: at + 1, perYear: 52, m40 }));
         expect(monthly73(hi)).toBeGreaterThanOrEqual(monthly73(lo));
         expect(monthly97(hi)).toBeGreaterThanOrEqual(monthly97(lo));
       }),

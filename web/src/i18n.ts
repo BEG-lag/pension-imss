@@ -55,9 +55,15 @@ const es = {
   'form.m40': 'Modalidad 40 y conservación de derechos',
   'form.m40Weeks': 'Semanas que pagarás en Modalidad 40',
   'form.m40Salary': 'Salario diario registrado en Modalidad 40',
-  'form.m40.hint': 'Continuación voluntaria (LSS 1997 art. 218), hasta 25 UMA. Se suman al final de tu historial.',
+  'form.m40Enrollment': '¿Cuándo te inscribiste en Modalidad 40?',
+  'm40.new': 'Me inscribo ahora o desde el 22-oct-2026',
+  'm40.before': 'Antes del 22-oct-2026 y sigo en ese periodo',
+  'form.m40Last': 'Último salario diario al darte de baja',
+  'form.m40Last.hint': 'Necesario si la inscripción es nueva: fija el máximo.',
+  'form.m40.hint':
+    'Continuación voluntaria (LSS 1997 art. 218). Si te inscribes desde el 22 de octubre de 2026, el máximo es tu último salario más una UMA; antes, 25 UMA. Estas semanas sustituyen a las ordinarias del mismo periodo: captura sólo las que faltan por pagar.',
   'form.baja': 'Fecha de tu última baja',
-  'form.baja.hint': 'Si ya no cotizas: revisa si conservas derechos al cumplir la edad (art. 182).',
+  'form.baja.hint': 'Captúrala si ya no cotizas: sin ella no se revisa si conservas derechos al cumplir la edad (art. 182).',
   'form.ley97': 'Ley 97 y tu AFORE',
   'form.lifetime': 'Salario promedio diario de toda tu vida laboral',
   'form.lifetime.hint':
@@ -158,7 +164,12 @@ const es = {
   'error.avg73': 'Captura un salario promedio mayor que cero.',
   'error.lifetime': 'Captura un salario promedio mayor que cero.',
   'error.indicators': 'No hay valores oficiales cargados para esa fecha: captúralos en "Criterios debatibles y valores oficiales".',
-  'error.m40': 'Captura el salario de Modalidad 40.',
+  'error.m40': 'Captura el salario diario de Modalidad 40, mayor que cero.',
+  'error.m40Weeks':
+    'Esas semanas de Modalidad 40 no caben entre la fecha del cálculo y tu edad al pensionarte (52 por año). Las que ya pagaste van en tus semanas reconocidas.',
+  'error.m40Last':
+    'Captura tu último salario diario registrado: desde el 22 de octubre de 2026 limita el de Modalidad 40 (hasta ese salario más una UMA).',
+  'error.baja': 'Captura una fecha de baja válida, no posterior a la fecha del cálculo.',
 };
 
 export type UiKey = keyof typeof es;
@@ -218,9 +229,15 @@ const en: Record<UiKey, string> = {
   'form.m40': 'Modalidad 40 and conservation of rights',
   'form.m40Weeks': 'Weeks you will pay under Modalidad 40',
   'form.m40Salary': 'Daily salary registered under Modalidad 40',
-  'form.m40.hint': 'Voluntary continuation (LSS 1997 art. 218), up to 25 UMA. Added at the end of your record.',
+  'form.m40Enrollment': 'When did you enroll in Modalidad 40?',
+  'm40.new': 'I enroll now or since 2026-10-22',
+  'm40.before': 'Before 2026-10-22 and still in that period',
+  'form.m40Last': 'Last daily salary when you left the job',
+  'form.m40Last.hint': 'Required for a new enrollment: it sets the maximum.',
+  'form.m40.hint':
+    'Voluntary continuation (LSS 1997 art. 218). If you enroll since October 22, 2026, the maximum is your last salary plus one UMA; before that date, 25 UMA. These weeks replace the ordinary ones of the same period: enter only those still to be paid.',
   'form.baja': 'Date of your last baja',
-  'form.baja.hint': 'If you no longer contribute: checks whether your rights last until the age (art. 182).',
+  'form.baja.hint': 'Enter it if you no longer contribute: without it, your conservation of rights is not checked (art. 182).',
   'form.ley97': 'Ley 97 and your AFORE',
   'form.lifetime': 'Average daily salary over your whole working life',
   'form.lifetime.hint': 'Updated for inflation. It only places your row in the guaranteed pension table (art. 170).',
@@ -318,7 +335,12 @@ const en: Record<UiKey, string> = {
   'error.avg73': 'Enter an average salary greater than zero.',
   'error.lifetime': 'Enter an average salary greater than zero.',
   'error.indicators': 'No official values are bundled for that date: enter them under "Debatable points and official values".',
-  'error.m40': 'Enter the Modalidad 40 salary.',
+  'error.m40': 'Enter the daily Modalidad 40 salary, greater than zero.',
+  'error.m40Weeks':
+    'Those Modalidad 40 weeks do not fit between the estimate date and your retirement age (52 a year). Weeks already paid belong in your recognized weeks.',
+  'error.m40Last':
+    'Enter your last registered daily salary: since October 22, 2026 it limits the Modalidad 40 one (up to that salary plus one UMA).',
+  'error.baja': 'Enter a valid baja date, not after the estimate date.',
 };
 
 const DICTS: Record<Locale, Record<UiKey, string>> = { es, en };

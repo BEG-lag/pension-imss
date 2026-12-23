@@ -20,6 +20,7 @@ export type {
   LineItem,
   LineKind,
   Locale,
+  Modalidad40Enrollment,
   Notice,
   NoticeLevel,
   PensionInput,

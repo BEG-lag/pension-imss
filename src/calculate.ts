@@ -62,7 +62,6 @@ export function calculatePension(input: PensionInput, options: CalculateOptions 
   const perYear = parseAmount(weeksIn.perYear, 'weeks.perYear', q(52));
   if (perYear.gt(q(52))) throw new PensionInputError('weeks.perYear', 'must be at most 52');
   const weeksAtRetirement = Number(q(currentWeeks).add(perYear.mul(Rational.of(monthsToRetirement, 12))).floor());
-  const contributing = !perYear.isZero() && monthsToRetirement > 0;
 
   // ---------------------------------------------------------------- indicators
   const ind = input.indicators ?? {};
@@ -138,7 +137,8 @@ export function calculatePension(input: PensionInput, options: CalculateOptions 
           retirementAge,
           weeksAtRetirement,
           currentWeeks,
-          contributing,
+          monthsToRetirement,
+          weeksPerYear: perYear,
           uma: uma.value,
           minimumWage: minimumWage.value,
           publishedMinimumWage,
@@ -171,6 +171,8 @@ export function calculatePension(input: PensionInput, options: CalculateOptions 
       );
     }
   }
+
+  if (ley73?.modalidad40 && ley97) c.notify('m40-not-in-ley97', 'warning', N['m40-not-in-ley97']({}));
 
   let comparison: PensionResult['comparison'] = null;
   if (ley73?.monthlyPension && ley97?.monthlyPension) {

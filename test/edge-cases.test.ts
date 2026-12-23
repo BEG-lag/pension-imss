@@ -176,7 +176,8 @@ describe('Ley 73 eligibility and options', () => {
   it('caps the Modalidad 40 salary at 25 UMA and ignores zero weeks', () => {
     const r = calculatePension({
       ...base73,
-      ley73: { averageDailySalary: 900, modalidad40: { weeks: 52, dailySalary: 5000 } },
+      currentAge: { years: 62 }, // 52 weeks until retirement at 63
+      ley73: { averageDailySalary: 900, modalidad40: { weeks: 52, dailySalary: 5000, enrollment: 'before-2026-10-22' } },
     });
     expect(r.ley73?.modalidad40?.dailySalary.amount).toBe('2932.75');
     expect(codes(r.ley73?.notices)).toContain('m40-salary-capped');
@@ -184,14 +185,16 @@ describe('Ley 73 eligibility and options', () => {
     expect(none.ley73?.modalidad40).toBeNull();
   });
 
-  it('skips the conservation check while contributing', () => {
+  it('checks the reentry of art. 183 while contributing', () => {
+    // Baja 2020-01-01, 1,200 weeks: rights until 2025-10-01. Reentry on 2026-11-17, more than six years
+    // later: 52 new weeks, and 260 are projected.
     const r = calculatePension({
       ...base73,
       currentAge: { years: 58 },
       ley73: { averageDailySalary: 900, lastContributionDate: '2020-01-01' },
     });
     expect(r.ley73?.conservation?.coversRetirement).toBe(true);
-    expect(codes(r.ley73?.notices).some((c) => c.startsWith('conservation'))).toBe(false);
+    expect(codes(r.ley73?.notices).filter((c) => c.startsWith('conservation'))).toEqual(['conservation-reentry-ok']);
   });
 });
 

@@ -98,6 +98,7 @@ function writeForm(s: FormState): void {
   input('before97').checked = s.before97;
   input('spouse').checked = s.spouse;
   input('eleven').checked = s.eleven;
+  select('m40Enrollment').value = s.m40Enrollment;
   select('unit').value = s.unit;
   select('cap').value = s.cap;
   select('ageRounding').value = s.ageRounding;
@@ -118,6 +119,7 @@ function readForm(): FormState {
     spouse: input('spouse').checked,
     eleven: input('eleven').checked,
     zone: zone === 'zlfn' ? 'zlfn' : 'general',
+    m40Enrollment: select('m40Enrollment').value === 'before-2026-10-22' ? 'before-2026-10-22' : 'new',
     unit: select('unit').value === 'minimum-wage' ? 'minimum-wage' : 'uma',
     cap: select('cap').value === '25' ? '25' : '10',
     ageRounding: select('ageRounding').value === 'six-month-rule' ? 'six-month-rule' : 'completed-years',
@@ -132,12 +134,15 @@ const ERRORS: { prefix: string; box: string; key: UiKey; inputs: string[] }[] = 
   { prefix: 'currentAge', box: 'error-you', key: 'error.age', inputs: ['age', 'ageMonths'] },
   { prefix: 'retirementAge', box: 'error-you', key: 'error.retire', inputs: ['retire', 'retireMonths'] },
   { prefix: 'weeks', box: 'error-weeks', key: 'error.weeks', inputs: ['weeks', 'perYear'] },
-  { prefix: 'ley73.modalidad40', box: 'error-ley73', key: 'error.m40', inputs: ['m40Weeks', 'm40Salary'] },
+  { prefix: 'ley73.modalidad40.weeks', box: 'error-m40', key: 'error.m40Weeks', inputs: ['m40Weeks'] },
+  { prefix: 'ley73.modalidad40.lastDailySalary', box: 'error-m40', key: 'error.m40Last', inputs: ['m40Last'] },
+  { prefix: 'ley73.modalidad40', box: 'error-m40', key: 'error.m40', inputs: ['m40Salary'] },
+  { prefix: 'ley73.lastContributionDate', box: 'error-m40', key: 'error.baja', inputs: ['baja'] },
   { prefix: 'ley73.averageDailySalary', box: 'error-ley73', key: 'error.avg73', inputs: ['avg73'] },
   { prefix: 'ley97.lifetimeAverageDailySalary', box: 'error-ley97', key: 'error.lifetime', inputs: ['lifetime'] },
   { prefix: 'indicators', box: 'error-general', key: 'error.indicators', inputs: ['uma', 'mw'] },
 ];
-const BOXES = ['error-you', 'error-weeks', 'error-ley73', 'error-ley97', 'error-general'];
+const BOXES = ['error-you', 'error-weeks', 'error-ley73', 'error-m40', 'error-ley97', 'error-general'];
 
 function showError(id: string, message: string | null): void {
   const el = $(`#${id}`, HTMLParagraphElement);
@@ -180,7 +185,7 @@ function update(): void {
     showError(rule?.box ?? 'error-general', rule ? t(locale, rule.key) : `${t(locale, 'error.generic')} (${e.field})`);
     if (rule) markInvalid(rule.inputs);
     if (rule?.prefix === 'indicators' || rule?.prefix === 'asOf') $('#options', HTMLDetailsElement).open = true;
-    if (rule?.prefix === 'ley73.modalidad40') $('#m40', HTMLDetailsElement).open = true;
+    if (rule?.box === 'error-m40') $('#m40', HTMLDetailsElement).open = true;
     resultBody.replaceChildren();
     return;
   }
