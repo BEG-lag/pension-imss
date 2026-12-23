@@ -84,6 +84,8 @@ export const LEY97 = {
   modalidad40NewRuleFrom: '2026-10-22',
   /** Art. 219: years from the baja to apply for the continuación voluntaria. */
   modalidad40ApplicationYears: 5,
+  /** Ley del INFONAVIT art. 29 fr. II: employer contribution to the housing subaccount, percent of the SBC. */
+  housingEmployerPercent: '5',
   /** Art. 158: early pension if the annuity exceeds the guaranteed pension by more than 30%. */
   earlyPensionMarginPercent: 30,
 } as const;

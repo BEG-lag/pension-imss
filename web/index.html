@@ -223,6 +223,16 @@
                 </small>
               </label>
               <label class="field">
+                <span data-i18n="form.lastYear">Salario promedio diario de tus últimas 52 semanas</span>
+                <span class="money-input">
+                  <span aria-hidden="true">$</span>
+                  <input type="text" inputmode="decimal" id="lastYear" name="lastYear" aria-describedby="lastYear-hint" />
+                </span>
+                <small class="hint" id="lastYear-hint" data-i18n="form.lastYear.hint">
+                  Sin Modalidad 40. Para el complemento del Fondo de Pensiones para el Bienestar; vacío usa el salario actual.
+                </small>
+              </label>
+              <label class="field">
                 <span data-i18n="form.rcv">Saldo de retiro, cesantía y vejez (RCV)</span>
                 <span class="money-input">
                   <span aria-hidden="true">$</span>
@@ -255,6 +265,14 @@
                 </span>
               </label>
             </div>
+            <label class="check">
+              <input type="checkbox" id="employerHousing" name="employerHousing" aria-describedby="employerHousing-hint" />
+              <span data-i18n="form.employerHousing">Sumar la aportación patronal del 5% a vivienda, si no la usas en un crédito</span>
+            </label>
+            <p class="hint" id="employerHousing-hint" data-i18n="form.employerHousing.hint">
+              La paga tu patrón sobre tu salario base (Ley del INFONAVIT art. 29 fr. II). Sólo financia tu pensión si nunca la usas en un
+              crédito de vivienda (art. 40).
+            </p>
             <p class="error" id="error-ley97" role="alert" hidden></p>
             <div class="segmented" role="radiogroup" aria-labelledby="zone-label">
               <span class="seg-label" id="zone-label" data-i18n="form.zone">Zona del salario mínimo</span>

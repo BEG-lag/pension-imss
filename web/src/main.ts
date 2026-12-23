@@ -97,6 +97,7 @@ function writeForm(s: FormState): void {
   input('baja').value = s.baja;
   input('before97').checked = s.before97;
   input('spouse').checked = s.spouse;
+  input('employerHousing').checked = s.employerHousing;
   input('eleven').checked = s.eleven;
   select('m40Enrollment').value = s.m40Enrollment;
   select('unit').value = s.unit;
@@ -117,6 +118,7 @@ function readForm(): FormState {
     baja: input('baja').value,
     before97: input('before97').checked,
     spouse: input('spouse').checked,
+    employerHousing: input('employerHousing').checked,
     eleven: input('eleven').checked,
     zone: zone === 'zlfn' ? 'zlfn' : 'general',
     m40Enrollment: select('m40Enrollment').value === 'before-2026-10-22' ? 'before-2026-10-22' : 'new',

@@ -158,11 +158,11 @@ Se pensiona el 2028-11-17 con 1,454 semanas · UMA $117.31 · salario mínimo $3
 | Concepto | Fórmula | Fundamento | Importe |
 |---|---|---|---:|
 | Saldo actual de la cuenta AFORE | `RCV $650,000.00 + vivienda $0.00 + voluntarias $0.00` | LSS 1997 art. 159 fr. I | $650,000.00 |
-| _Aportaciones proyectadas_ | `2 años, 52 semanas al año: SBC $900.00 × (2% + 7.513% → 8.603% + 1.125%)` | LSS 1997 art. 168, Decreto DOF 16-12-2020, transitorios Segundo y Tercero | _$73,472.31_ |
-| _Rendimientos proyectados_ | `3% real anual (supuesto)` | LSS 1997 art. 159 fr. I | _$40,633.37_ |
-| _Saldo estimado al pensionarte_ | `$650,000.00 + $73,472.31 + $40,633.37` | LSS 1997 art. 159 fr. I | _$764,105.68_ |
-| _Retiro programado estimado_ | `$764,105.68 × 0.057428 ÷ 12 (25 años, 3% real)` | LSS 1997 art. 157 fr. II, LSS 1997 art. 159 fr. V, LSS 1997 art. 194 | _$3,656.75_ |
-| Complemento hasta la pensión garantizada | `$10,571.45 (tabla: 5.0+ UMA, 60 años, columna 11/11 → $7,829.00 × 1.350294 (INPC)) - $3,656.75` | LSS 1997 art. 170, LSS 1997 art. 172, Decreto DOF 16-12-2020, transitorio Cuarto | $6,914.70 |
+| _Aportaciones proyectadas_ | `2 años, 52 semanas al año: SBC $900.00 × (2% + 8.469% → 9.560% + 1.125%)` | LSS 1997 art. 168, Decreto DOF 16-12-2020, transitorios Segundo y Tercero | _$79,754.80_ |
+| _Rendimientos proyectados_ | `3% real anual (supuesto)` | LSS 1997 art. 159 fr. I | _$40,727.55_ |
+| _Saldo estimado al pensionarte_ | `$650,000.00 + $79,754.80 + $40,727.55` | LSS 1997 art. 159 fr. I | _$770,482.35_ |
+| _Retiro programado estimado_ | `$770,482.35 × 0.057428 ÷ 12 (25 años, 3% real)` | LSS 1997 art. 157 fr. II, LSS 1997 art. 159 fr. V, LSS 1997 art. 194 | _$3,687.26_ |
+| Complemento hasta la pensión garantizada | `$10,571.45 (tabla: 5.0+ UMA, 60 años, columna 11/11 → $7,829.00 × 1.350294 (INPC)) - $3,687.26` | LSS 1997 art. 170, LSS 1997 art. 172, Decreto DOF 16-12-2020, transitorio Cuarto | $6,884.19 |
 | **Pensión mensual de cesantía en edad avanzada** | `suma de los renglones anteriores` | LSS 1997 art. 154, LSS 1997 art. 157 | **$10,571.45** |
 
 Con estos datos, la Ley 73 da $3,865.23 más al mes que la Ley 97. La elección se hace al pensionarte y el IMSS debe calcularte ambas (LSS 1997, transitorio Cuarto).

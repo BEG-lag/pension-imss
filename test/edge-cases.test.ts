@@ -315,7 +315,8 @@ describe('Ley 97 cases', () => {
   it('flags contribution years before 2023', () => {
     const r = calculatePension({ ...base97, asOf: '2022-03-01', currentAge: { years: 63 } });
     expect(codes(r.ley97?.notices)).toContain('pre-2023');
-    expect(r.ley97?.projection[0]?.employerCvPercent).toBe('3.150');
+    // 306 days of 2022 at 3.150% and 59 of 2023 at 4.241% (400 / 96.22 = 4.16 UMA).
+    expect(r.ley97?.projection[0]?.employerCvPercent).toBe('3.326');
   });
 
   it('shows the printed guaranteed pension when no INPC factor is bundled, or uses an override', () => {

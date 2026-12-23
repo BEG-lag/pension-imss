@@ -100,7 +100,15 @@ function headline(r: RegimeResult, locale: Locale): HTMLElement {
   } else {
     main = h('p', { class: 'total muted-total', id: `total-${r.regime}` }, t(locale, 'result.noPension'));
   }
-  return h('div', { class: `card card-${r.regime}` }, h('p', { class: 'eyebrow' }, `${t(locale, key)}${kind}`), main, sub);
+  const fpb = r.regime === 'ley97' ? (r as Ley97Result).bienestarComplement : null;
+  return h(
+    'div',
+    { class: `card card-${r.regime}` },
+    h('p', { class: 'eyebrow' }, `${t(locale, key)}${kind}`),
+    main,
+    sub,
+    fpb && h('p', { class: 'card-sub' }, `${t(locale, 'result.fpb')} ${fpb.upTo.formatted} ${t(locale, 'result.fpbTail')}`),
+  );
 }
 
 function requirementsLine(r: RegimeResult, locale: Locale): HTMLElement {
@@ -149,7 +157,7 @@ function projectionTable(r: Ley97Result, locale: Locale): HTMLElement | null {
             h(
               'tr',
               {},
-              h('td', {}, p.fraction === '1' ? String(p.year) : `${String(p.year)} (${p.fraction})`),
+              h('td', {}, p.fraction === '1' ? p.from : `${p.from} (${p.fraction})`),
               h('td', { class: 'num' }, p.dailySalary.formatted),
               h('td', { class: 'num' }, `${p.employerCvPercent}%`),
               h('td', { class: 'num' }, p.contributions.formatted),

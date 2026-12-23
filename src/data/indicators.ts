@@ -266,6 +266,32 @@ export const GUARANTEED_PENSION_UPDATES: readonly GuaranteedPensionUpdate[] = [
   { from: '2026-02-01', to: '2027-01-31', inpcFrom: '2019-12', inpcTo: '2025-12' },
 ];
 
+export interface BienestarCapEntry {
+  readonly from: string;
+  readonly to: string;
+  /** Límite superior, pesos a month. */
+  readonly monthly: string;
+  readonly source: OfficialSource;
+}
+
+const IMSS_FPB: OfficialSource = {
+  issuer: 'Instituto Mexicano del Seguro Social (IMSS)',
+  title: 'Fondo de Pensiones para el Bienestar: criterios de elegibilidad y límite superior por año',
+  url: 'https://www.imss.gob.mx/pensiones/fondo-pensiones-bienestar',
+};
+
+/**
+ * Upper limit of the complement of the Fondo de Pensiones para el Bienestar
+ * (decree DOF 2024-04-30, transitorio Segundo, c): 16,777.68 pesos in 2024,
+ * updated every January 1 with the expected inflation. Resolutions since
+ * 2024-05-02. The limit of 2027 was not found on 2026-12-23.
+ */
+export const BIENESTAR_CAPS: readonly BienestarCapEntry[] = [
+  { from: '2024-05-02', to: '2024-12-31', monthly: '16777.68', source: IMSS_FPB },
+  { from: '2025-01-01', to: '2025-12-31', monthly: '17364.90', source: IMSS_FPB },
+  { from: '2026-01-01', to: '2026-12-31', monthly: '17885.85', source: IMSS_FPB },
+];
+
 /** Date on which the values above were last checked against the official sources. */
 export const INDICATORS_VERIFIED_ON = '2026-12-23';
 
@@ -303,6 +329,14 @@ export function lastUmaBefore(isoDate: string): UmaEntry | undefined {
 /** The last update of the pensión garantizada bundled, for a date up to one year after it expired. */
 export function lastGuaranteedPensionUpdateBefore(isoDate: string): GuaranteedPensionUpdate | undefined {
   return outdatedLast(GUARANTEED_PENSION_UPDATES, isoDate);
+}
+
+/** Limit of the Fondo de Pensiones para el Bienestar, or the last one (`outdated`) for a year after it expired. */
+export function bienestarCapOn(isoDate: string): { entry: BienestarCapEntry; outdated: boolean } | undefined {
+  const inForce = findByDate(BIENESTAR_CAPS, isoDate);
+  if (inForce) return { entry: inForce, outdated: false };
+  const last = outdatedLast(BIENESTAR_CAPS, isoDate);
+  return last && { entry: last, outdated: true };
 }
 
 export function inpcOf(month: string): InpcEntry | undefined {

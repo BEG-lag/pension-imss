@@ -75,6 +75,13 @@ export interface Ley97Input {
   readonly lifetimeAverageDailySalary: Decimalish;
   /** Current daily salario base de cotización, to project mandatory contributions. Defaults to the lifetime average. */
   readonly currentDailySalary?: Decimalish;
+  /**
+   * Average daily salario base de cotización of the last 52 weeks before the
+   * pension, without Modalidad 40 periods, in pesos of the `asOf` date. Used only
+   * for the complement of the Fondo de Pensiones para el Bienestar. Defaults
+   * to `currentDailySalary`, and the result says so.
+   */
+  readonly lastYearDailySalary?: Decimalish;
   /** Current balances of the AFORE account, pesos. */
   readonly balance?: {
     /** Subcuenta de retiro, cesantía en edad avanzada y vejez (includes the cuota social). */
@@ -86,6 +93,12 @@ export interface Ley97Input {
   };
   /** Voluntary contributions per month until retirement, pesos. */
   readonly voluntaryMonthly?: Decimalish;
+  /**
+   * Also project the 5% employer housing contribution (Ley del INFONAVIT art.
+   * 29 fr. II), which funds the pension only if it is not used for a mortgage
+   * (art. 40). Default false, with a warning.
+   */
+  readonly employerHousing?: boolean;
   /** Minimum-wage area, for the "1.00 SM" contribution band. Default `general`. */
   readonly zone?: Zone;
   /** Projection assumptions. Every default is an explicit, editable assumption, not a forecast. */
@@ -258,11 +271,17 @@ export interface Ley73Result extends RegimeResult {
   } | null;
 }
 
+/** Twelve months from the estimate date (the last one may be shorter). */
 export interface ProjectionYear {
+  /** Calendar year in which the period starts. */
   readonly year: number;
+  /** First day of the period and first day after it, "YYYY-MM-DD". */
+  readonly from: string;
+  readonly to: string;
   /** Fraction of the year projected (1 except possibly the last). */
   readonly fraction: string;
   readonly dailySalary: Money;
+  /** Employer rate, weighted by the days of the period in each calendar year. */
   readonly employerCvPercent: string;
   readonly contributions: Money;
   readonly balanceEnd: Money;
@@ -273,7 +292,10 @@ export interface Ley97Result extends RegimeResult {
   readonly balance: {
     readonly current: Money;
     readonly projected: Money;
+    /** Mandatory (without housing) and voluntary contributions. */
     readonly contributions: Money;
+    /** 5% employer housing contributions: zero unless `employerHousing` is true. */
+    readonly housingContributions: Money;
     readonly returns: Money;
   };
   readonly projection: readonly ProjectionYear[];
@@ -287,6 +309,21 @@ export interface Ley97Result extends RegimeResult {
     readonly age: number;
   } | null;
   readonly lumpSum: Money | null;
+  /**
+   * Complement of the Fondo de Pensiones para el Bienestar, up to this amount
+   * a month if every requirement of the IMSS is met. Never added to
+   * `monthlyPension`. Null when it does not apply (see the notices).
+   */
+  readonly bienestarComplement: {
+    readonly upTo: Money;
+    /** Lower of the monthly salary (x 30.4) and the cap. */
+    readonly reference: Money;
+    readonly cap: Money;
+    readonly capYear: number;
+    readonly recentDailySalary: Money;
+    /** True when `lastYearDailySalary` was not given and the current salary was used. */
+    readonly assumedSalary: boolean;
+  } | null;
   readonly assumptions: {
     readonly realReturnPercent: string;
     readonly salaryGrowthPercent: string;

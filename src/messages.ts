@@ -25,11 +25,13 @@ const labelsEs = {
   'm40-cost': 'Costo mensual estimado de la Modalidad 40',
   'balance-current': 'Saldo actual de la cuenta AFORE',
   contributions: 'Aportaciones proyectadas',
+  'housing-contributions': 'Aportación patronal del 5% a vivienda, si no la usas en un crédito',
   returns: 'Rendimientos proyectados',
   'balance-projected': 'Saldo estimado al pensionarte',
   'programmed-withdrawal': 'Retiro programado estimado',
   'guaranteed-complement': 'Complemento hasta la pensión garantizada',
   'guaranteed-pension': 'Pensión garantizada que te correspondería',
+  'fpb-complement': 'Complemento del Fondo de Pensiones para el Bienestar (hasta, sin sumar)',
   'lump-sum': 'Retiro del saldo en una sola exhibición (negativa de pensión)',
 } as const;
 
@@ -55,11 +57,13 @@ const labelsEn: Record<LabelId, string> = {
   'm40-cost': 'Estimated monthly cost of Modalidad 40',
   'balance-current': 'Current AFORE balance',
   contributions: 'Projected contributions',
+  'housing-contributions': '5% employer housing contribution, if not used for a mortgage',
   returns: 'Projected returns',
   'balance-projected': 'Estimated balance at retirement',
   'programmed-withdrawal': 'Estimated programmed withdrawal',
   'guaranteed-complement': 'Top-up to the guaranteed pension',
   'guaranteed-pension': 'Guaranteed pension you would be entitled to',
+  'fpb-complement': 'Complement of the Fondo de Pensiones para el Bienestar (up to, not added)',
   'lump-sum': 'Lump-sum withdrawal of the balance (pension denied)',
 };
 
@@ -72,6 +76,7 @@ const wordsEs = {
   to: 'a',
   weeks: 'semanas',
   max: 'máx',
+  min: 'mín',
   ofAverage: 'del promedio',
   familyAndLimit: 'asignaciones, ayudas y límite',
   years: 'años',
@@ -99,6 +104,7 @@ const wordsEn: Record<WordId, string> = {
   to: 'to',
   weeks: 'weeks',
   max: 'max',
+  min: 'min',
   ofAverage: 'of the average',
   familyAndLimit: 'allowances and limit',
   years: 'years',
@@ -228,6 +234,22 @@ const noticesEs = {
     `A los ${s(p, 'age')} años no hay pensión de cesantía (se requieren 60, art. 154). La pensión anticipada sólo procede si la renta vitalicia supera en más de 30% la pensión garantizada (art. 158); no se modela.`,
   housing: () =>
     'El saldo de vivienda no usado en un crédito se transfiere a la AFORE para financiar la pensión (Ley del INFONAVIT art. 40).',
+  'housing-not-projected': () =>
+    'Falta sumar la aportación patronal del 5% a tu subcuenta de vivienda de aquí al retiro (Ley del INFONAVIT art. 29 fr. II). Si no la usas en un crédito también financia tu pensión (art. 40) y el resultado sería mayor. Puedes incluirla con la casilla de vivienda.',
+  'housing-projected': () =>
+    'Se sumó la aportación patronal del 5% a vivienda como si nunca la usaras en un crédito, con el mismo rendimiento supuesto para la AFORE; el INFONAVIT paga otro rendimiento (Ley del INFONAVIT arts. 29 fr. II y 40).',
+  fpb: (p: Params) =>
+    `Aparte de tu pensión, el Fondo de Pensiones para el Bienestar podría pagarte hasta ${s(p, 'upto')} al mes: ${s(p, 'reference')} menos tu pensión de ${s(p, 'pension')}. No está sumado al resultado. Requisitos que publica el IMSS: empezar a cotizar desde el 1 de julio de 1997 y no tener derecho a la Ley 73, 65 años, pensión por vejez, no retirar excedentes de tu cuenta (todo el saldo paga la renta vitalicia) y una pensión menor que tu salario promedio de las últimas 52 semanas, sin contar periodos de Modalidad 40. Depende de la suficiencia del Fondo.${p['assumed'] === 1 ? ` No capturaste ese salario promedio: se usó tu salario actual, ${s(p, 'salary')} diarios.` : ''}`,
+  'fpb-cap-outdated': (p: Params) =>
+    `[BRECHA DE DATO] El límite del Fondo de Pensiones para el Bienestar se actualiza cada 1 de enero y no se localizó el de este año: se usó el de ${s(p, 'year')}, ${s(p, 'cap')} al mes.`,
+  'fpb-no-cap': (p: Params) =>
+    `No hay límite cargado del Fondo de Pensiones para el Bienestar para el ${s(p, 'date')}, así que no se estimó ese complemento (existe para resoluciones desde el 2 de mayo de 2024).`,
+  'fpb-age': (p: Params) =>
+    `El complemento del Fondo de Pensiones para el Bienestar es sólo para pensiones por vejez, desde los 65 años. A esa edad podría completar tu pensión hasta ${s(p, 'reference')} al mes si cumples los demás requisitos del IMSS.`,
+  'fpb-before-1997': () =>
+    'El complemento del Fondo de Pensiones para el Bienestar no aplica: el IMSS lo reserva a quien empezó a cotizar desde el 1 de julio de 1997 y no puede elegir la Ley 73.',
+  'fpb-none': (p: Params) =>
+    `Sin complemento del Fondo de Pensiones para el Bienestar: tu pensión (${s(p, 'pension')}) ya alcanza el salario de referencia (${s(p, 'reference')}).`,
   projection: (p: Params) =>
     `Proyección, no promesa: rendimiento real de ${s(p, 'r')}% anual, crecimiento real del salario de ${s(p, 'g')}%, retiro programado a ${s(p, 'years')} años con ${s(p, 'rp')}% real. Son supuestos editables; no es asesoría de inversión ni recomendación de AFORE.`,
   'cuota-social': () =>
@@ -337,6 +359,22 @@ const noticesEn: Record<NoticeCode, Template> = {
   'ley97-age-short': (p) =>
     `At ${s(p, 'age')} there is no cesantía pension (age 60 is required, art. 154). An early pension is possible only if the annuity exceeds the guaranteed pension by more than 30% (art. 158); not modeled.`,
   housing: () => 'Housing savings not used for a mortgage are transferred to the AFORE to fund the pension (Ley del INFONAVIT art. 40).',
+  'housing-not-projected': () =>
+    'The 5% employer contribution to your housing subaccount until retirement is not included (Ley del INFONAVIT art. 29 fr. II). If you do not use it for a mortgage it also funds your pension (art. 40) and the result would be higher. You can include it with the housing checkbox.',
+  'housing-projected': () =>
+    'The 5% employer housing contribution was added as if you never used it for a mortgage, with the return assumed for the AFORE; the INFONAVIT pays a different return (Ley del INFONAVIT arts. 29 fr. II and 40).',
+  fpb: (p) =>
+    `Apart from your pension, the Fondo de Pensiones para el Bienestar could pay you up to ${s(p, 'upto')} a month: ${s(p, 'reference')} minus your pension of ${s(p, 'pension')}. It is not added to the result. Requirements published by the IMSS: first contributions since July 1, 1997 and no right to Ley 73, age 65, an old-age (vejez) pension, no withdrawal of surplus from your account (the whole balance pays for the annuity) and a pension lower than your average salary of the last 52 weeks, without Modalidad 40 periods. It depends on the sufficiency of the Fondo.${p['assumed'] === 1 ? ` You did not enter that average salary: your current one was used, ${s(p, 'salary')} a day.` : ''}`,
+  'fpb-cap-outdated': (p) =>
+    `[DATA GAP] The limit of the Fondo de Pensiones para el Bienestar is updated every January 1 and the one for this year was not found: the ${s(p, 'year')} limit was used, ${s(p, 'cap')} a month.`,
+  'fpb-no-cap': (p) =>
+    `No limit of the Fondo de Pensiones para el Bienestar is bundled for ${s(p, 'date')}, so that complement was not estimated (it exists for resolutions since May 2, 2024).`,
+  'fpb-age': (p) =>
+    `The complement of the Fondo de Pensiones para el Bienestar is only for old-age (vejez) pensions, from age 65. At that age it could raise your pension up to ${s(p, 'reference')} a month if you meet the other IMSS requirements.`,
+  'fpb-before-1997': () =>
+    'The complement of the Fondo de Pensiones para el Bienestar does not apply: the IMSS reserves it for people who first contributed on or after July 1, 1997 and cannot choose Ley 73.',
+  'fpb-none': (p) =>
+    `No complement from the Fondo de Pensiones para el Bienestar: your pension (${s(p, 'pension')}) already reaches the reference salary (${s(p, 'reference')}).`,
   projection: (p) =>
     `A projection, not a promise: ${s(p, 'r')}% real annual return, ${s(p, 'g')}% real salary growth, programmed withdrawal over ${s(p, 'years')} years at ${s(p, 'rp')}% real. These are editable assumptions; this is not investment advice nor an AFORE recommendation.`,
   'cuota-social': () =>

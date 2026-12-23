@@ -30,8 +30,10 @@ export interface FormState {
   // Ley 97
   lifetime: string;
   sbc: string;
+  lastYear: string;
   rcv: string;
   housing: string;
+  employerHousing: boolean;
   voluntary: string;
   voluntaryMonthly: string;
   zone: Zone;
@@ -88,8 +90,10 @@ export const EXAMPLE: FormState = {
   baja: '',
   lifetime: '700',
   sbc: '900',
+  lastYear: '',
   rcv: '650000',
   housing: '',
+  employerHousing: false,
   voluntary: '',
   voluntaryMonthly: '',
   zone: 'general',
@@ -156,8 +160,10 @@ const K = {
   baja: 'b',
   lifetime: 'sv',
   sbc: 'sb',
+  lastYear: 'su',
   rcv: 'af',
   housing: 'vi',
+  employerHousing: 'vp',
   voluntary: 'vo',
   voluntaryMonthly: 'vm',
   zone: 'z',
@@ -191,6 +197,7 @@ const TEXT_KEYS = [
   'm40Last',
   'lifetime',
   'sbc',
+  'lastYear',
   'rcv',
   'housing',
   'voluntary',
@@ -223,6 +230,7 @@ export function decodeState(search: string, fallbackAsOf: string): FormState | n
     asOf: date(p.get(K.asOf)) || fallbackAsOf,
     before97: p.get(K.before97) === '1',
     spouse: p.get(K.spouse) === '1',
+    employerHousing: p.get(K.employerHousing) === '1',
     baja: date(p.get(K.baja)),
     m40Enrollment: p.get(K.m40Enrollment) === 'a' ? 'before-2026-10-22' : 'new',
     zone: p.get(K.zone) === 'n' ? 'zlfn' : 'general',
@@ -243,6 +251,7 @@ export function encodeState(s: FormState, locale: Locale): string {
   for (const k of TEXT_KEYS) set(K[k], s[k], TEXT_DEFAULTS[k] ?? '');
   set(K.before97, s.before97 ? '1' : '');
   set(K.spouse, s.spouse ? '1' : '');
+  set(K.employerHousing, s.employerHousing ? '1' : '');
   set(K.baja, s.baja);
   set(K.m40Enrollment, s.m40Enrollment === 'before-2026-10-22' ? 'a' : '');
   set(K.zone, s.zone === 'zlfn' ? 'n' : '');
@@ -296,6 +305,8 @@ export function toInput(s: FormState): PensionInput {
       ley97: {
         lifetimeAverageDailySalary: s.lifetime.trim(),
         ...(opt(s.sbc) && { currentDailySalary: s.sbc }),
+        ...(opt(s.lastYear) && { lastYearDailySalary: s.lastYear }),
+        employerHousing: s.employerHousing,
         balance: {
           ...(opt(s.rcv) && { rcv: s.rcv }),
           ...(opt(s.housing) && { housing: s.housing }),

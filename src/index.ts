@@ -47,6 +47,7 @@ export {
   UMA_VALUES,
   INPC_VALUES,
   GUARANTEED_PENSION_UPDATES,
+  BIENESTAR_CAPS,
   INDICATORS_VERIFIED_ON,
   minimumWageOn,
   umaOn,
@@ -54,8 +55,9 @@ export {
   inpcOf,
   guaranteedPensionUpdateOn,
   lastGuaranteedPensionUpdateBefore,
+  bienestarCapOn,
 } from './data/indicators.ts';
-export type { MinimumWageEntry, UmaEntry, InpcEntry, OfficialSource, GuaranteedPensionUpdate } from './data/indicators.ts';
+export type { BienestarCapEntry, MinimumWageEntry, UmaEntry, InpcEntry, OfficialSource, GuaranteedPensionUpdate } from './data/indicators.ts';
 export { incrementYears, article167Group, conservationDays, modalidad40Rate } from './ley73.ts';
 export { annuityFactor, cuotaSocialPerDay, guaranteedPensionRow } from './ley97.ts';
 export { bandOf } from './bands.ts';

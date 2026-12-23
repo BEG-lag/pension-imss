@@ -161,11 +161,11 @@ Retires on 2028-11-17 with 1,454 weeks · UMA $117.31 · minimum wage $315.04 (v
 | Item | Formula | Legal basis | Amount |
 |---|---|---|---:|
 | Current AFORE balance | `RCV $650,000.00 + housing $0.00 + voluntary $0.00` | LSS 1997 art. 159 fr. I | $650,000.00 |
-| _Projected contributions_ | `2 years, 52 weeks a year: SBC $900.00 × (2% + 7.513% → 8.603% + 1.125%)` | LSS 1997 art. 168, Decreto DOF 16-12-2020, transitorios Segundo y Tercero | _$73,472.31_ |
-| _Projected returns_ | `3% real a year (assumption)` | LSS 1997 art. 159 fr. I | _$40,633.37_ |
-| _Estimated balance at retirement_ | `$650,000.00 + $73,472.31 + $40,633.37` | LSS 1997 art. 159 fr. I | _$764,105.68_ |
-| _Estimated programmed withdrawal_ | `$764,105.68 × 0.057428 ÷ 12 (25 years, 3% real)` | LSS 1997 art. 157 fr. II, LSS 1997 art. 159 fr. V, LSS 1997 art. 194 | _$3,656.75_ |
-| Top-up to the guaranteed pension | `$10,571.45 (table: 5.0+ UMA, 60 years, column 11/11 → $7,829.00 × 1.350294 (INPC)) - $3,656.75` | LSS 1997 art. 170, LSS 1997 art. 172, Decreto DOF 16-12-2020, transitorio Cuarto | $6,914.70 |
+| _Projected contributions_ | `2 years, 52 weeks a year: SBC $900.00 × (2% + 8.469% → 9.560% + 1.125%)` | LSS 1997 art. 168, Decreto DOF 16-12-2020, transitorios Segundo y Tercero | _$79,754.80_ |
+| _Projected returns_ | `3% real a year (assumption)` | LSS 1997 art. 159 fr. I | _$40,727.55_ |
+| _Estimated balance at retirement_ | `$650,000.00 + $79,754.80 + $40,727.55` | LSS 1997 art. 159 fr. I | _$770,482.35_ |
+| _Estimated programmed withdrawal_ | `$770,482.35 × 0.057428 ÷ 12 (25 years, 3% real)` | LSS 1997 art. 157 fr. II, LSS 1997 art. 159 fr. V, LSS 1997 art. 194 | _$3,687.26_ |
+| Top-up to the guaranteed pension | `$10,571.45 (table: 5.0+ UMA, 60 years, column 11/11 → $7,829.00 × 1.350294 (INPC)) - $3,687.26` | LSS 1997 art. 170, LSS 1997 art. 172, Decreto DOF 16-12-2020, transitorio Cuarto | $6,884.19 |
 | **Monthly cesantía pension** | `sum of the rows above` | LSS 1997 art. 154, LSS 1997 art. 157 | **$10,571.45** |
 
 With these inputs, Ley 73 pays $3,865.23 more a month than Ley 97. You choose when you retire, and the IMSS must compute both (LSS 1997, transitorio Cuarto).

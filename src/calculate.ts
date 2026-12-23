@@ -166,6 +166,7 @@ export function calculatePension(input: PensionInput, options: CalculateOptions 
           uma: uma.value,
           minimumWage: { general: minimumWage.value, zlfn: minimumWage.zlfn },
           guaranteedPensionFactor: pgFactor ? pgFactor.value : null,
+          registeredBefore1997: ley73Available,
         },
         input.ley97,
       );
