@@ -28,6 +28,8 @@ const PARAMS = {
   last: '$500.00',
   newWeeks: '40',
   medical: 1,
+  a: '$14,436.68',
+  b: '$15,399.13',
   upto: '$6,758.07',
   reference: '$17,885.84',
   pension: '$11,127.77',

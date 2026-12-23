@@ -12,6 +12,7 @@ export type {
   Age,
   CalculateOptions,
   IndicatorInfo,
+  Ley73Alternative,
   Ley73Input,
   Ley73Options,
   Ley73Result,

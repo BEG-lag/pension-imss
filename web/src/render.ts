@@ -1,5 +1,5 @@
 import type { LineItem, Locale, Notice, PensionResult, RegimeResult } from '../../src/index.ts';
-import type { Ley97Result } from '../../src/types.ts';
+import type { Ley73Result, Ley97Result } from '../../src/types.ts';
 import { t, type UiKey } from './i18n.ts';
 import type { FormState } from './state.ts';
 
@@ -80,6 +80,29 @@ function noticeList(notices: readonly Notice[], titleKey: UiKey, id: string, loc
   );
 }
 
+/** Names only what changes against the main result: the cap, the age or both. */
+function readingName(a: Ley73Result['alternatives'][number], r: Ley73Result, locale: Locale): string {
+  const cap = t(locale, a.capTimes === 25 ? 'reading.cap25' : 'reading.cap10');
+  const age = t(locale, a.ageRounding === 'six-month-rule' ? 'reading.six' : 'reading.completed');
+  // The library lists the cap first, then the age, then both.
+  if (r.alternatives.length === 3) return [cap, age, `${cap}, ${age}`][r.alternatives.indexOf(a)] ?? '';
+  return r.notices.some((n) => n.code === 'reading-cap') ? cap : age;
+}
+
+/** Warnings go next to the amounts, before the breakdown, each with the regime it belongs to. */
+function warningList(r: PensionResult, locale: Locale): HTMLElement | null {
+  const of = (notices: readonly Notice[] | undefined, regime?: UiKey): Notice[] =>
+    (notices ?? [])
+      .filter((n) => n.level === 'warning')
+      .map((n) => (regime ? { ...n, message: `${t(locale, regime)}. ${n.message}` } : n));
+  return noticeList(
+    [...of(r.notices), ...of(r.ley73?.notices, 'result.ley73'), ...of(r.ley97?.notices, 'result.ley97')],
+    'notices.warnings',
+    'notes-warnings',
+    locale,
+  );
+}
+
 function headline(r: RegimeResult, locale: Locale): HTMLElement {
   const key = r.regime === 'ley73' ? 'result.ley73' : 'result.ley97';
   const kind = r.kind ? ` · ${t(locale, r.kind === 'vejez' ? 'result.vejez' : 'result.cesantia')}` : '';
@@ -101,6 +124,7 @@ function headline(r: RegimeResult, locale: Locale): HTMLElement {
     main = h('p', { class: 'total muted-total', id: `total-${r.regime}` }, t(locale, 'result.noPension'));
   }
   const fpb = r.regime === 'ley97' ? (r as Ley97Result).bienestarComplement : null;
+  const readings = r.regime === 'ley73' ? (r as Ley73Result).alternatives : [];
   return h(
     'div',
     { class: `card card-${r.regime}` },
@@ -108,6 +132,7 @@ function headline(r: RegimeResult, locale: Locale): HTMLElement {
     main,
     sub,
     fpb && h('p', { class: 'card-sub' }, `${t(locale, 'result.fpb')} ${fpb.upTo.formatted} ${t(locale, 'result.fpbTail')}`),
+    ...readings.map((a) => h('p', { class: 'card-sub' }, `${t(locale, 'result.reading')}: ${a.monthlyPension.formatted} (${readingName(a, r as Ley73Result, locale)})`)),
   );
 }
 
@@ -181,7 +206,7 @@ function regimeSection(r: RegimeResult, locale: Locale): HTMLElement {
     r.regime === 'ley97' && projectionTable(r as Ley97Result, locale),
     table(by('monthly'), 'result.monthlyTitle', locale),
     table(by('reference'), 'result.referenceTitle', locale),
-    noticeList(r.notices, 'notices.title', `notes-${r.regime}`, locale),
+    noticeList(r.notices.filter((n) => n.level === 'info'), 'notices.title', `notes-${r.regime}`, locale),
   );
 }
 
@@ -202,12 +227,15 @@ function printSummary(r: PensionResult, s: FormState, locale: Locale, url: strin
 export function renderResult(r: PensionResult, s: FormState, locale: Locale, url: string): DocumentFragment {
   const frag = document.createDocumentFragment();
   const regimes = [r.ley73, r.ley97].filter((x): x is NonNullable<typeof x> => x !== null);
-  const general = r.notices.filter((n) => !n.code.startsWith('compare'));
+  const general = r.notices.filter((n) => n.level === 'info' && !n.code.startsWith('compare'));
+  const weeks = r.ley73?.modalidad40 ? r.ley73.requirements.weeksAtRetirement : r.weeksAtRetirement;
+  const stale = (outdated: boolean): Child => outdated && h('span', { class: 'muted' }, ` (${t(locale, 'result.outdated')})`);
   const compare = r.notices.find((n) => n.code.startsWith('compare'));
   const parts: Child[] = [
     printSummary(r, s, locale, url),
     regimes.length > 0 && h('div', { class: `cards cards-${String(regimes.length)}` }, ...regimes.map((x) => headline(x, locale))),
     compare && h('p', { class: 'compare' }, compare.message),
+    warningList(r, locale),
     h(
       'dl',
       { class: 'facts' },
@@ -217,8 +245,8 @@ export function renderResult(r: PensionResult, s: FormState, locale: Locale, url
         h('dt', {}, t(locale, 'result.retireOn')),
         h('dd', {}, r.retirementDate, h('span', { class: 'muted' }, ` (${r.yearsToRetirement.replace(/\.?0+$/, '')} ${t(locale, 'result.inYears')})`)),
       ),
-      h('div', {}, h('dt', {}, t(locale, 'result.weeksAt')), h('dd', {}, int(r.weeksAtRetirement))),
-      h('div', {}, h('dt', {}, t(locale, 'result.uma')), h('dd', {}, r.indicators.uma.daily.formatted)),
+      h('div', {}, h('dt', {}, t(locale, 'result.weeksAt')), h('dd', {}, int(weeks))),
+      h('div', {}, h('dt', {}, t(locale, 'result.uma')), h('dd', {}, r.indicators.uma.daily.formatted, stale(r.indicators.uma.outdated))),
       h('div', {}, h('dt', {}, t(locale, 'result.mw')), h('dd', {}, r.indicators.minimumWage.daily.formatted)),
     ),
     ...regimes.map((x) => regimeSection(x, locale)),

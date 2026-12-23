@@ -240,6 +240,15 @@ export interface RegimeResult {
   readonly notices: readonly Notice[];
 }
 
+/** The pension under another reading of a debatable point (same facts, other options). */
+export interface Ley73Alternative {
+  readonly capTimes: 10 | 25;
+  readonly ageRounding: 'completed-years' | 'six-month-rule';
+  readonly monthlyPension: Money;
+  /** Amount above (positive) or below (negative) the main result. */
+  readonly difference: Money;
+}
+
 export interface Ley73Result extends RegimeResult {
   readonly regime: 'ley73';
   readonly salary: {
@@ -269,6 +278,12 @@ export interface Ley73Result extends RegimeResult {
     readonly monthlyCost: Money;
     readonly ratePercent: string;
   } | null;
+  /**
+   * Amounts under the other readings of the cap (10 or 25 times) and of the
+   * age for art. 171, only when they change the pension. The main result keeps
+   * the options requested.
+   */
+  readonly alternatives: readonly Ley73Alternative[];
 }
 
 /** Twelve months from the estimate date (the last one may be shorter). */

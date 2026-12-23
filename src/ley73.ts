@@ -6,7 +6,7 @@ import { addDays, addMonthsClamped, formatISODate, parseISODate, toDayNumber, ty
 import { LABELS, NOTICES, WORDS } from './messages.ts';
 import { formatPesos, money, moneyToRational } from './money.ts';
 import { Rational, q } from './rational.ts';
-import type { Ley73Input, Ley73Options, Ley73Result, LineItem, Locale, Modalidad40Enrollment } from './types.ts';
+import type { Ley73Alternative, Ley73Input, Ley73Options, Ley73Result, LineItem, Locale, Modalidad40Enrollment } from './types.ts';
 
 export interface Ley73Context {
   readonly locale: Locale;
@@ -234,7 +234,39 @@ function checkConservation(
   return result(ok);
 }
 
+/**
+ * Ley 73 estimate plus the amounts under the other readings of the two points
+ * still under debate that change it: the cap (10 or 25 times) and the
+ * six-month rule of art. 171.
+ */
 export function computeLey73(ctx: Ley73Context, input: Ley73Input, options: Ley73Options = {}): Ley73Result {
+  const main = estimateLey73(ctx, input, options);
+  if (!main.monthlyPension) return main;
+  const N = NOTICES[ctx.locale];
+  const mine = moneyToRational(main.monthlyPension);
+  const capTimes = options.capTimes ?? 10;
+  const ageRounding = options.ageRounding ?? 'completed-years';
+  const read = (o: Pick<Ley73Alternative, 'capTimes' | 'ageRounding'>): Ley73Alternative | null => {
+    const other = estimateLey73(ctx, input, { ...options, ...o }).monthlyPension;
+    if (!other || other.centavos === main.monthlyPension?.centavos) return null;
+    return { ...o, monthlyPension: other, difference: money(moneyToRational(other).sub(mine)) };
+  };
+  const otherCap = capTimes === 10 ? 25 : 10;
+  const otherAge = ageRounding === 'completed-years' ? 'six-month-rule' : 'completed-years';
+  const cap = read({ capTimes: otherCap, ageRounding });
+  const age = read({ capTimes, ageRounding: otherAge });
+  const both = cap && age ? read({ capTimes: otherCap, ageRounding: otherAge }) : null;
+  const pick = (x: Ley73Alternative, first: boolean): { a: string; b: string } => {
+    const [m, o] = [formatPesos(mine), x.monthlyPension.formatted];
+    return first ? { a: m, b: o } : { a: o, b: m };
+  };
+  const notices = [...main.notices];
+  if (cap) notices.unshift({ code: 'reading-cap', level: 'warning', message: N['reading-cap'](pick(cap, capTimes === 10)) });
+  if (age) notices.unshift({ code: 'reading-age', level: 'warning', message: N['reading-age'](pick(age, ageRounding === 'completed-years')) });
+  return { ...main, notices, alternatives: [cap, age, both].filter((x): x is Ley73Alternative => x !== null) };
+}
+
+function estimateLey73(ctx: Ley73Context, input: Ley73Input, options: Ley73Options): Ley73Result {
   const { locale } = ctx;
   const W = WORDS[locale];
   const L = LABELS[locale];
@@ -373,6 +405,7 @@ export function computeLey73(ctx: Ley73Context, input: Ley73Input, options: Ley7
       percentOfVejez: 0,
       conservation,
       modalidad40: m40,
+      alternatives: [],
     };
   };
   if (kind === null) return unmet();
@@ -627,5 +660,6 @@ export function computeLey73(ctx: Ley73Context, input: Ley73Input, options: Ley7
     percentOfVejez,
     conservation,
     modalidad40: m40,
+    alternatives: [],
   };
 }

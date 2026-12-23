@@ -154,6 +154,10 @@ const noticesEs = {
     `Salario expresado en salarios mínimos para el grupo del art. 167 y el tope de ${s(p, 'times')} veces, como dice el texto de la ley. La Segunda Sala de la SCJN sostiene que el tope se cuantifica en UMA (amparo directo 1/2023).`,
   'cap-applied': (p: Params) =>
     `El salario promedio (${s(p, 'average')}) excede el tope de ${s(p, 'times')} veces ${s(p, 'unit')} (${s(p, 'cap')}); se usó el tope (LSS 1973 art. 33; 2a./J. 85/2010, 2a./J. 164/2019).`,
+  'reading-cap': (p: Params) =>
+    `Criterio por validar: ${s(p, 'a')} al mes con el tope de 10 veces (jurisprudencia 2a./J. 164/2019 y 2a./J. 14/2021) o ${s(p, 'b')} con el de 25 veces que el IMSS aplica en vía administrativa (boletín 064/2020). El IMSS podría otorgarte con 25 y un tribunal ajustar a 10. Consulta al IMSS o a un abogado antes de decidir.`,
+  'reading-age': (p: Params) =>
+    `Criterio por validar: ${s(p, 'a')} al mes con años cumplidos o ${s(p, 'b')} si se te cuenta un año más. El art. 171 de la LSS de 1973 aumenta un año "cuando la edad los exceda en seis meses"; el procedimiento actual del IMSS habla de años cumplidos. Si tienes seis meses exactos, confirma si el IMSS exige un día más.`,
   'cap-25': () =>
     'Tope de 25 veces: es el criterio que el IMSS aplica en vía administrativa (Consejo Técnico, boletín 064/2020), pero la jurisprudencia de la Segunda Sala fija 10 veces (2a./J. 164/2019, 2a./J. 14/2021) y el IMSS puede ajustar la pensión en juicio.',
   'weeks-short': (p: Params) =>
@@ -285,6 +289,10 @@ const noticesEn: Record<NoticeCode, Template> = {
     `Salary expressed in minimum wages for the art. 167 group and the ${s(p, 'times')}-times cap, as the statute reads. The SCJN Segunda Sala holds that the cap is measured in UMA (amparo directo 1/2023).`,
   'cap-applied': (p) =>
     `The average salary (${s(p, 'average')}) exceeds the cap of ${s(p, 'times')} times the ${s(p, 'unit')} (${s(p, 'cap')}); the cap was used (LSS 1973 art. 33; 2a./J. 85/2010, 2a./J. 164/2019).`,
+  'reading-cap': (p) =>
+    `Not settled: ${s(p, 'a')} a month with the cap of 10 times (jurisprudence 2a./J. 164/2019 and 2a./J. 14/2021) or ${s(p, 'b')} with the 25 times the IMSS applies administratively (press release 064/2020). The IMSS could grant 25 and a court adjust it to 10. Ask the IMSS or a lawyer before you decide.`,
+  'reading-age': (p) =>
+    `Not settled: ${s(p, 'a')} a month with completed years or ${s(p, 'b')} if one more year is counted. Art. 171 of the 1973 LSS adds a year "when the age exceeds them by six months"; the current IMSS procedure speaks of completed years. With exactly six months, confirm whether the IMSS asks for one more day.`,
   'cap-25': () =>
     'Cap of 25 times: the IMSS applies it administratively (Consejo Técnico, press release 064/2020), but Segunda Sala jurisprudence sets 10 times (2a./J. 164/2019, 2a./J. 14/2021) and the IMSS may adjust the pension in court.',
   'weeks-short': (p) =>
