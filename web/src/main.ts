@@ -17,17 +17,23 @@ import {
 import { isUiKey, t, type UiKey } from './i18n.ts';
 import { renderResult } from './render.ts';
 import {
-  EXAMPLE,
   LAST_BUNDLED_DATE,
   TEXT_FIELDS,
+  cleanState,
   decodeLocale,
   decodeState,
   defaultAsOf,
   emptyState,
   encodeState,
+  exampleState,
+  isExample,
+  linkProblems,
+  linkState,
+  pageUrl,
   regimesOf,
   toInput,
   type FormState,
+  type TextKey,
 } from './state.ts';
 
 function $<T extends HTMLElement>(sel: string, type: new () => T): T {
@@ -51,10 +57,11 @@ function announce(text: string): void {
 }
 
 const today = defaultAsOf();
-let locale: Locale = decodeLocale(location.search);
-const fromUrl = decodeState(location.search, today);
-let state: FormState = fromUrl ?? { ...EXAMPLE };
-let showingExample = fromUrl === null;
+// Filled in by load(), from the address.
+let locale: Locale = 'es';
+let state: FormState = exampleState(today);
+let showingExample = true;
+let badLink: string[] = [];
 
 // ------------------------------------------------------------------ i18n
 
@@ -97,7 +104,9 @@ function writeForm(s: FormState): void {
   input('baja').value = s.baja;
   input('before97').checked = s.before97;
   input('spouse').checked = s.spouse;
+  input('employerHousing').checked = s.employerHousing;
   input('eleven').checked = s.eleven;
+  select('m40Enrollment').value = s.m40Enrollment;
   select('unit').value = s.unit;
   select('cap').value = s.cap;
   select('ageRounding').value = s.ageRounding;
@@ -105,7 +114,7 @@ function writeForm(s: FormState): void {
 }
 
 function readForm(): FormState {
-  const text = Object.fromEntries(TEXT_FIELDS.map((n) => [n, input(n).value.trim().replace(/,/g, '')])) as Record<
+  const text = Object.fromEntries(TEXT_FIELDS.map((n) => [n, input(n).value.trim()])) as Record<
     (typeof TEXT_FIELDS)[number],
     string
   >;
@@ -116,9 +125,11 @@ function readForm(): FormState {
     baja: input('baja').value,
     before97: input('before97').checked,
     spouse: input('spouse').checked,
+    employerHousing: input('employerHousing').checked,
     eleven: input('eleven').checked,
     zone: zone === 'zlfn' ? 'zlfn' : 'general',
-    unit: select('unit').value === 'minimum-wage' ? 'minimum-wage' : 'uma',
+    m40Enrollment: select('m40Enrollment').value === 'before-2026-10-22' ? 'before-2026-10-22' : 'new',
+    unit: (['group-minimum-wage', 'minimum-wage'] as const).find((u) => u === select('unit').value) ?? 'uma',
     cap: select('cap').value === '25' ? '25' : '10',
     ageRounding: select('ageRounding').value === 'six-month-rule' ? 'six-month-rule' : 'completed-years',
   };
@@ -132,12 +143,61 @@ const ERRORS: { prefix: string; box: string; key: UiKey; inputs: string[] }[] = 
   { prefix: 'currentAge', box: 'error-you', key: 'error.age', inputs: ['age', 'ageMonths'] },
   { prefix: 'retirementAge', box: 'error-you', key: 'error.retire', inputs: ['retire', 'retireMonths'] },
   { prefix: 'weeks', box: 'error-weeks', key: 'error.weeks', inputs: ['weeks', 'perYear'] },
-  { prefix: 'ley73.modalidad40', box: 'error-ley73', key: 'error.m40', inputs: ['m40Weeks', 'm40Salary'] },
+  { prefix: 'ley73.modalidad40.weeks', box: 'error-m40', key: 'error.m40Weeks', inputs: ['m40Weeks'] },
+  { prefix: 'ley73.modalidad40.lastDailySalary', box: 'error-m40', key: 'error.m40Last', inputs: ['m40Last'] },
+  { prefix: 'ley73.modalidad40', box: 'error-m40', key: 'error.m40', inputs: ['m40Salary'] },
+  { prefix: 'ley73.lastContributionDate', box: 'error-m40', key: 'error.baja', inputs: ['baja'] },
   { prefix: 'ley73.averageDailySalary', box: 'error-ley73', key: 'error.avg73', inputs: ['avg73'] },
   { prefix: 'ley97.lifetimeAverageDailySalary', box: 'error-ley97', key: 'error.lifetime', inputs: ['lifetime'] },
+  { prefix: 'ley97.assumptions.cuotaSocialFactor', box: 'error-ley97', key: 'error.factor', inputs: ['csFactor'] },
+  { prefix: 'ley97.assumptions.realReturnPercent', box: 'error-ley97', key: 'error.rates', inputs: ['realReturn'] },
+  { prefix: 'ley97.assumptions.salaryGrowthPercent', box: 'error-ley97', key: 'error.rates', inputs: ['growth'] },
+  { prefix: 'ley97.assumptions.payoutRatePercent', box: 'error-ley97', key: 'error.rates', inputs: ['payoutRate'] },
+  { prefix: 'ley97.assumptions.payoutYears', box: 'error-ley97', key: 'error.rates', inputs: ['payoutYears'] },
+  { prefix: 'indicators.guaranteedPensionFactor', box: 'error-general', key: 'error.factor', inputs: ['pgFactor'] },
   { prefix: 'indicators', box: 'error-general', key: 'error.indicators', inputs: ['uma', 'mw'] },
 ];
-const BOXES = ['error-you', 'error-weeks', 'error-ley73', 'error-ley97', 'error-general'];
+const BOXES = ['error-you', 'error-weeks', 'error-ley73', 'error-m40', 'error-ley97', 'error-general'];
+
+/** Error box of each text field; the rest use their section's box in ERRORS. */
+const FIELD_BOX: Partial<Record<TextKey, string>> = {
+  age: 'error-you',
+  ageMonths: 'error-you',
+  retire: 'error-you',
+  retireMonths: 'error-you',
+  weeks: 'error-weeks',
+  perYear: 'error-weeks',
+  avg73: 'error-ley73',
+  children: 'error-ley73',
+  parents: 'error-ley73',
+  care: 'error-ley73',
+  m40Weeks: 'error-m40',
+  m40Salary: 'error-m40',
+  m40Last: 'error-m40',
+  uma: 'error-general',
+  mw: 'error-general',
+  pgFactor: 'error-general',
+};
+
+/** Opens the collapsed section that holds a field, so its error can be seen. */
+function reveal(name: string): void {
+  const box = input(name).closest('details');
+  if (box) box.open = true;
+}
+
+/** Fields that could not be read: one message per section, no result. */
+function showUnreadable(fields: readonly TextKey[]): void {
+  const messages = new Map<string, string[]>();
+  for (const f of fields) {
+    const label = input(f).closest('label')?.querySelector('span')?.textContent ?? f;
+    const box = FIELD_BOX[f] ?? 'error-ley97';
+    const value = input(f).value.trim();
+    messages.set(box, [...(messages.get(box) ?? []), value === '' ? `${label}: ${t(locale, 'error.missing')}` : `${label}: "${value}"`]);
+    reveal(f);
+  }
+  for (const [box, list] of messages) showError(box, `${t(locale, 'error.number')} ${list.join('; ')}.`);
+  markInvalid([...fields]);
+}
 
 function showError(id: string, message: string | null): void {
   const el = $(`#${id}`, HTMLParagraphElement);
@@ -160,31 +220,44 @@ function empty(key: UiKey): void {
 function update(): void {
   $('#ley73-fields', HTMLFieldSetElement).hidden = !state.before97;
   exampleNote.hidden = !showingExample;
-  const query = encodeState(state, locale);
-  history.replaceState(null, '', `${location.pathname}?${query}${location.hash}`);
+  const { clean, errors } = cleanState(state);
+  const unreadable = state.before97 ? errors : errors.filter((f) => !input(f).closest('#ley73-fields'));
   for (const id of BOXES) showError(id, null);
   markInvalid([]);
 
-  const regimes = regimesOf(state);
-  if (!state.age || !state.retire || (!regimes.ley73 && !regimes.ley97)) {
+  if (badLink.length > 0) {
+    showError('error-general', `${t(locale, 'error.link')} ${badLink.join(', ')}.`);
+    resultBody.replaceChildren();
+    return;
+  }
+  // The address always follows the form, behind "#", which the browser does not
+  // send. What could not be read goes as typed: a reload shows it with its error.
+  history.replaceState(null, '', pageUrl(location.pathname, encodeState(errors.length > 0 ? state : clean, locale)));
+  if (unreadable.length > 0) {
+    showUnreadable(unreadable);
+    resultBody.replaceChildren();
+    return;
+  }
+
+  const regimes = regimesOf(clean);
+  if (!clean.age || !clean.retire || !clean.weeks || (!regimes.ley73 && !regimes.ley97)) {
     empty('result.empty');
     return;
   }
 
   let result: PensionResult;
   try {
-    result = calculatePension(toInput(state), { locale });
+    result = calculatePension(toInput(clean), { locale });
   } catch (e) {
     if (!(e instanceof PensionInputError)) throw e;
     const rule = ERRORS.find((r) => e.field.startsWith(r.prefix));
     showError(rule?.box ?? 'error-general', rule ? t(locale, rule.key) : `${t(locale, 'error.generic')} (${e.field})`);
     if (rule) markInvalid(rule.inputs);
-    if (rule?.prefix === 'indicators' || rule?.prefix === 'asOf') $('#options', HTMLDetailsElement).open = true;
-    if (rule?.prefix === 'ley73.modalidad40') $('#m40', HTMLDetailsElement).open = true;
+    for (const name of rule?.inputs ?? []) reveal(name);
     resultBody.replaceChildren();
     return;
   }
-  resultBody.replaceChildren(renderResult(result, state, locale, location.href));
+  resultBody.replaceChildren(renderResult(result, clean, locale, location.href));
   const totals = [result.ley73, result.ley97]
     .filter((r) => r?.monthlyPension)
     .map((r) => `${r?.regime === 'ley73' ? 'Ley 73' : 'Ley 97'}: ${r?.monthlyPension?.formatted ?? ''}`);
@@ -196,6 +269,7 @@ function update(): void {
 form.addEventListener('input', () => {
   state = readForm();
   showingExample = false;
+  badLink = [];
   update();
 });
 form.addEventListener('submit', (e) => {
@@ -204,6 +278,7 @@ form.addEventListener('submit', (e) => {
 
 $('#reset', HTMLButtonElement).addEventListener('click', () => {
   state = emptyState(today);
+  badLink = [];
   showingExample = false;
   writeForm(state);
   update();
@@ -214,6 +289,14 @@ $('#lang', HTMLButtonElement).addEventListener('click', () => {
   locale = locale === 'es' ? 'en' : 'es';
   applyI18n();
   update();
+});
+
+// "#" holds the data, so the skip link moves the focus without touching the address.
+$('a.skip', HTMLAnchorElement).addEventListener('click', (e) => {
+  e.preventDefault();
+  const result = $('#result', HTMLElement);
+  result.focus();
+  result.scrollIntoView();
 });
 
 resultBody.addEventListener('click', (e) => {
@@ -244,9 +327,26 @@ window.addEventListener('afterprint', () => {
 
 // ------------------------------------------------------------------ boot
 
-writeForm(state);
-applyI18n();
-update();
+function load(): void {
+  const link = linkState(location.hash, location.search);
+  const fromLink = decodeState(link, today);
+  locale = decodeLocale(link);
+  state = fromLink ?? exampleState(today);
+  showingExample = isExample(state);
+  badLink = fromLink === null ? [] : linkProblems(link);
+  // A link with errors is kept as it came, but out of the part that is sent.
+  if (badLink.length > 0) history.replaceState(null, '', pageUrl(location.pathname, link));
+  writeForm(state);
+  applyI18n();
+  update();
+}
+
+load();
+// Opening another link in the same tab only changes what follows "#".
+window.addEventListener('hashchange', () => {
+  if (location.hash.includes('=')) load();
+  else update();
+});
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

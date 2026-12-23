@@ -12,6 +12,9 @@ export type {
   Age,
   CalculateOptions,
   IndicatorInfo,
+  Ley73Alternative,
+  Ley73Reading,
+  Ley73ReadingCode,
   Ley73Input,
   Ley73Options,
   Ley73Result,
@@ -20,6 +23,7 @@ export type {
   LineItem,
   LineKind,
   Locale,
+  Modalidad40Enrollment,
   Notice,
   NoticeLevel,
   PensionInput,
@@ -46,13 +50,17 @@ export {
   UMA_VALUES,
   INPC_VALUES,
   GUARANTEED_PENSION_UPDATES,
+  BIENESTAR_CAPS,
   INDICATORS_VERIFIED_ON,
   minimumWageOn,
   umaOn,
+  lastUmaBefore,
   inpcOf,
   guaranteedPensionUpdateOn,
+  lastGuaranteedPensionUpdateBefore,
+  bienestarCapOn,
 } from './data/indicators.ts';
-export type { MinimumWageEntry, UmaEntry, InpcEntry, OfficialSource, GuaranteedPensionUpdate } from './data/indicators.ts';
+export type { BienestarCapEntry, MinimumWageEntry, UmaEntry, InpcEntry, OfficialSource, GuaranteedPensionUpdate } from './data/indicators.ts';
 export { incrementYears, article167Group, conservationDays, modalidad40Rate } from './ley73.ts';
 export { annuityFactor, cuotaSocialPerDay, guaranteedPensionRow } from './ley97.ts';
 export { bandOf } from './bands.ts';

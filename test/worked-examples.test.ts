@@ -35,13 +35,16 @@ describe('Example A: Ley 73 cesantía at 60 compared with Ley 97 (README example
   //
   // Ley 97: lifetime average $700 (5.967 UMA -> row "5.0 UMA en adelante"), SBC $900
   // (7.67 UMA -> band "4.01 UMA en adelante"), RCV balance $650,000.
-  //   2026: 900 x 365 x (2% + 7.513% + 1.125%) = 328,500 x 10.638% = 34,945.83
-  //   2027: 328,500 x (2% + 8.603% + 1.125%) = 328,500 x 11.728% = 38,526.48
-  //   balance = (650,000 x 1.03 + 34,945.83) x 1.03 + 38,526.48 = 764,105.68
+  // The employer rate follows the calendar year (transitorio Segundo of 2020), so each
+  // 12-month period from November 17 is split at January 1 by days:
+  //   2026-11-17 to 2027-11-17: (45 x 7.513% + 320 x 8.603%) / 365 = 8.4686%
+  //   2027-11-17 to 2028-11-17: (45 x 8.603% + 321 x 9.694%) / 366 = 9.5599%
+  //   900 x 365 = 328,500; x (2% + 8.4686% + 1.125%) = 38,085.03; x (2% + 9.5599% + 1.125%) = 41,669.77
+  //   balance = (650,000 x 1.03 + 38,085.03) x 1.03 + 41,669.77 = 770,482.35
   //   retiro programado, 25 years at 3%: factor 0.03 x 1.03^25 / (1.03^25 - 1) = 0.057428
-  //     764,105.68 x 0.057428... / 12 = 3,656.75
+  //     770,482.35 x 0.057428... / 12 = 3,687.26
   //   pensión garantizada 2028 requires 925 weeks; 1,454 -> column 11 (1,175 o más)
-  //     row 5.0+ UMA, age 60: 7,829 x 1.350294 = 10,571.45 > 3,656.75 -> complement 6,914.70
+  //     row 5.0+ UMA, age 60: 7,829 x 1.350294 = 10,571.45 > 3,687.26 -> complement 6,884.19
   //   TOTAL = 10,571.45; Ley 73 pays 3,865.23 more.
   const input: PensionInput = {
     asOf: AS_OF,
@@ -84,16 +87,16 @@ describe('Example A: Ley 73 cesantía at 60 compared with Ley 97 (README example
     expect(r.ley97?.kind).toBe('cesantia');
     expect(r.ley97?.requirements).toMatchObject({ weeksRequired: 925, weeksAtRetirement: 1454, met: true });
     expect(r.ley97?.projection.map((p) => [p.year, p.employerCvPercent, p.contributions.amount])).toEqual([
-      [2026, '7.513', '34945.83'],
-      [2027, '8.603', '38526.48'],
+      [2026, '8.469', '38085.03'],
+      [2027, '9.560', '41669.77'],
     ]);
     expect(amounts(r.ley97)).toEqual({
       'balance-current': '650000.00',
-      contributions: '73472.31',
-      returns: '40633.37',
-      'balance-projected': '764105.68',
-      'programmed-withdrawal': '3656.75',
-      'guaranteed-complement': '6914.70',
+      contributions: '79754.80',
+      returns: '40727.55',
+      'balance-projected': '770482.35',
+      'programmed-withdrawal': '3687.26',
+      'guaranteed-complement': '6884.19',
       total: '10571.45',
       'guaranteed-pension': '10571.45',
     });
@@ -186,7 +189,7 @@ describe('Example C: the debatable cap (10 x UMA, 25 x UMA, 10 x minimum wage)',
     expect(codes).toContain('cap-applied');
     expect(codes).toContain('unit-uma');
     expect(r.ley73?.items.find((i) => i.id === 'basic')?.criteria).toContain(
-      'Amparo directo 1/2023, Segunda Sala, 19-04-2023 (precedente obligatorio)',
+      'Tope del art. 33: Amparo directo 1/2023, Segunda Sala, 19-04-2023 (precedente obligatorio)',
     );
   });
 
@@ -267,6 +270,8 @@ describe('Example F: Ley 97 guaranteed pension in the transition', () => {
   // Age 65 in 2026: 875 weeks required; 900 weeks -> column (900 - 875) / 25 = 1 ("1,025").
   // Lifetime average $200 = 1.70 UMA -> row "1 SM a 1.99 UMA"; age 65+ -> 2,903.
   //   PG = 2,903 x 143.042 / 105.934 = 415,250.926 / 105.934 = 3,919.8985 -> 3,919.90
+  // Fondo de Pensiones para el Bienestar, apart: the SBC is at least the minimum wage,
+  //   min(315.04 x 30.4, 17,885.85) = 9,577.22 - 3,919.90 = 5,657.32
   // Balance $200,000, payout 85 - 65 = 20 years at 3%: factor 0.067216
   //   200,000 x 0.0672157... / 12 = 1,120.26 -> complement 2,799.64
   const r = calculatePension({
@@ -289,12 +294,14 @@ describe('Example F: Ley 97 guaranteed pension in the transition', () => {
       'guaranteed-complement': '2799.64',
       total: '3919.90',
       'guaranteed-pension': '3919.90',
+      'fpb-complement': '5657.32',
     });
     expect(r.ley97?.assumptions.payoutYears).toBe(20);
   });
 });
 
 describe('Example G: Modalidad 40 for Ley 73', () => {
+  // Enrolled before 2026-10-22, so up to 25 UMA (see test/fix-m40.test.ts for new enrollments).
   // Age 58, retires at 60, stops working today (0 weeks a year) with 1,100 weeks and an
   // average of $600; pays 104 weeks of Modalidad 40 at 25 UMA = 2,932.75.
   //   new average = (104 x 2,932.75 + 146 x 600) / 250 = 392,606 / 250 = 1,570.424 -> 1,570.42
@@ -313,7 +320,7 @@ describe('Example G: Modalidad 40 for Ley 73', () => {
     retirementAge: { years: 60 },
     weeks: { current: 1100, perYear: 0 },
     registeredBefore1997: true,
-    ley73: { averageDailySalary: 600, modalidad40: { weeks: 104, dailySalary: 2932.75 } },
+    ley73: { averageDailySalary: 600, modalidad40: { weeks: 104, dailySalary: 2932.75, enrollment: 'before-2026-10-22' } },
   });
 
   it('raises the average and adds the weeks', () => {
@@ -331,7 +338,7 @@ describe('Example G: Modalidad 40 for Ley 73', () => {
       retirementAge: { years: 60 },
       weeks: { current: 1100, perYear: 0 },
       registeredBefore1997: true,
-      ley73: { averageDailySalary: 600, modalidad40: { weeks: 104, dailySalary: 2932.75 } },
+      ley73: { averageDailySalary: 600, modalidad40: { weeks: 104, dailySalary: 2932.75, enrollment: 'before-2026-10-22' } },
       options: { ley73: { capTimes: 25 } },
     });
     expect(imss.ley73?.salary.base.amount).toBe('1570.42');

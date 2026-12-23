@@ -33,6 +33,16 @@ export function parsePositive(value: Decimalish | undefined, field: string): Rat
   return r;
 }
 
+/**
+ * Bounds of an INPC update factor since 2020 [SUPUESTO]: prices do not fall
+ * below the printed amounts, and 3 is far above the 1.35 accumulated by 2026.
+ * They catch 1.350 typed as 1350.
+ */
+export function assertFactor(value: Rational, field: string): Rational {
+  if (value.lt(Rational.ONE) || value.gt(q(3))) throw new PensionInputError(field, 'must be from 1 to 3');
+  return value;
+}
+
 /** Parses a whole number in [min, max]. */
 export function parseInteger(value: unknown, field: string, min: number, max: number, fallback?: number): number {
   if ((value === undefined || value === '') && fallback !== undefined) return fallback;

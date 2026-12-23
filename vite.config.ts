@@ -29,7 +29,7 @@ function precacheManifest(): Plugin {
       writeFileSync(
         sw,
         source
-          .replace("const VERSION = 'pension-imss-dev';", `const VERSION = 'pension-imss-${version}';`)
+          .replace("const VERSION = 'pension-imss-r2-dev';", `const VERSION = 'pension-imss-r2-${version}';`)
           .replace('const PRECACHE = [];', `const PRECACHE = ${JSON.stringify(files)};`),
       );
     },

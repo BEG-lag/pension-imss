@@ -3,11 +3,13 @@ import { calculatePension } from '../src/index.ts';
 import {
   EXAMPLE,
   LAST_BUNDLED_DATE,
+  cleanState,
   decodeLocale,
   decodeState,
   defaultAsOf,
   emptyState,
   encodeState,
+  exampleState,
   regimesOf,
   toInput,
   type FormState,
@@ -31,8 +33,12 @@ describe('shareable URL state', () => {
       care: '20',
       m40Weeks: '104',
       m40Salary: '2932.75',
+      m40Last: '900',
+      m40Enrollment: 'before-2026-10-22',
       baja: '2024-03-15',
+      lastYear: '880.5',
       housing: '90000',
+      employerHousing: true,
       voluntary: '1500.50',
       voluntaryMonthly: '500',
       zone: 'zlfn',
@@ -56,16 +62,21 @@ describe('shareable URL state', () => {
     expect(decodeLocale('?lang=xx')).toBe('es');
   });
 
-  it('ignores anything that is not a number, a date or a known code', () => {
+  it('never takes a bad number, date or code as valid', () => {
     const s = decodeState('?e=58&s=<script>&sp=12abc&f=hoy&b=2024-1-1&u=x&t=99', '2026-05-05');
-    expect(s).toMatchObject({ age: '58', weeks: '', avg73: '', asOf: '2026-05-05', baja: '', unit: 'uma', cap: '10' });
+    expect(s).toMatchObject({ age: '58', weeks: '<script>', avg73: '12abc', asOf: '2026-05-05', baja: '', unit: 'uma', cap: '10' });
+    expect(s && cleanState(s).errors).toEqual(['weeks', 'avg73']);
+    expect(s && encodeState(cleanState(s).clean, 'es')).toBe('f=2026-05-05&e=58');
     expect(decodeState('?lang=en', '2026-05-05')).toBeNull();
   });
 
-  it('defaults the estimate date to today, clamped to the bundled tables', () => {
-    expect(LAST_BUNDLED_DATE).toBe('2026-12-31');
+  it('defaults the estimate date to today and never goes back to the bundled tables', () => {
+    // The minimum wage runs to 2027-12-31 and the UMA to 2027-01-31.
+    expect(LAST_BUNDLED_DATE).toBe('2027-01-31');
     expect(defaultAsOf(new Date(2026, 4, 9))).toBe('2026-05-09');
-    expect(defaultAsOf(new Date(2031, 0, 1))).toBe('2026-12-31');
+    expect(defaultAsOf(new Date(2027, 2, 1))).toBe('2027-03-01');
+    expect(defaultAsOf(new Date(2031, 0, 1))).toBe('2031-01-01');
+    expect(exampleState('2027-03-01')).toEqual({ ...EXAMPLE, asOf: '2027-03-01' });
   });
 });
 
@@ -89,7 +100,8 @@ describe('form to library input', () => {
 
   it('passes options, Modalidad 40 and overrides through', () => {
     const input = toInput({ ...EXAMPLE, m40Weeks: '52', m40Salary: '', baja: '2025-01-01', cap: '25', uma: '120', pgFactor: '1.2' });
-    expect(input.ley73?.modalidad40).toEqual({ weeks: '52', dailySalary: '0' });
+    expect(input.ley73?.modalidad40).toEqual({ weeks: '52', dailySalary: '0', enrollment: 'new' });
+    expect(toInput({ ...EXAMPLE, m40Weeks: '52', m40Salary: '900', m40Last: '850' }).ley73?.modalidad40).toMatchObject({ lastDailySalary: '850' });
     expect(input.ley73?.lastContributionDate).toBe('2025-01-01');
     expect(input.options?.ley73).toMatchObject({ capTimes: 25, unit: 'uma' });
     expect(input.indicators).toEqual({ umaDaily: '120', guaranteedPensionFactor: '1.2' });

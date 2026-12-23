@@ -2,7 +2,8 @@
  * Official economic indicators used by the estimator.
  *
  * Every value below was checked against its official publication on
- * 2026-11-17 (see docs/reglas.md for the links). Values that could not be
+ * 2026-11-17, and those added later on `INDICATORS_VERIFIED_ON` (see
+ * docs/reglas.md for the links). Values that could not be
  * verified are not bundled: pass them as an explicit override instead
  * (`PensionInput.indicators`). Nothing here is a projection.
  */
@@ -142,6 +143,19 @@ export const MINIMUM_WAGES: readonly MinimumWageEntry[] = [
       secondaryUrl: 'https://www.gob.mx/cms/uploads/attachment/file/1041076/Tabla_de_Salarios_M_nimos_2026.pdf',
     },
   },
+  {
+    from: '2027-01-01',
+    to: '2027-12-31',
+    general: '348.12',
+    zlfn: '462.91',
+    source: {
+      issuer: CONASAMI,
+      title:
+        'Resolución del H. Consejo de Representantes de la Comisión Nacional de los Salarios Mínimos que fija los salarios mínimos generales y profesionales que habrán de regir a partir del 1 de enero de 2027',
+      dofDate: '2026-12-21',
+      url: 'https://sidof.segob.gob.mx/notas/5808309',
+    },
+  },
 ];
 
 const INEGI_UMA_PAGE = 'https://www.inegi.org.mx/temas/uma/';
@@ -252,8 +266,34 @@ export const GUARANTEED_PENSION_UPDATES: readonly GuaranteedPensionUpdate[] = [
   { from: '2026-02-01', to: '2027-01-31', inpcFrom: '2019-12', inpcTo: '2025-12' },
 ];
 
+export interface BienestarCapEntry {
+  readonly from: string;
+  readonly to: string;
+  /** Límite superior, pesos a month. */
+  readonly monthly: string;
+  readonly source: OfficialSource;
+}
+
+const IMSS_FPB: OfficialSource = {
+  issuer: 'Instituto Mexicano del Seguro Social (IMSS)',
+  title: 'Fondo de Pensiones para el Bienestar: criterios de elegibilidad y límite superior por año',
+  url: 'https://www.imss.gob.mx/pensiones/fondo-pensiones-bienestar',
+};
+
+/**
+ * Upper limit of the complement of the Fondo de Pensiones para el Bienestar
+ * (decree DOF 2024-04-30, transitorio Segundo, c): 16,777.68 pesos in 2024,
+ * updated every January 1 with the expected inflation. Resolutions since
+ * 2024-05-02. The limit of 2027 was not found on 2026-12-23.
+ */
+export const BIENESTAR_CAPS: readonly BienestarCapEntry[] = [
+  { from: '2024-05-02', to: '2024-12-31', monthly: '16777.68', source: IMSS_FPB },
+  { from: '2025-01-01', to: '2025-12-31', monthly: '17364.90', source: IMSS_FPB },
+  { from: '2026-01-01', to: '2026-12-31', monthly: '17885.85', source: IMSS_FPB },
+];
+
 /** Date on which the values above were last checked against the official sources. */
-export const INDICATORS_VERIFIED_ON = '2026-11-17';
+export const INDICATORS_VERIFIED_ON = '2026-12-23';
 
 function findByDate<T extends { from: string; to: string }>(table: readonly T[], isoDate: string): T | undefined {
   // ISO dates compare correctly as strings.
@@ -266,6 +306,37 @@ export function minimumWageOn(isoDate: string): MinimumWageEntry | undefined {
 
 export function umaOn(isoDate: string): UmaEntry | undefined {
   return findByDate(UMA_VALUES, isoDate);
+}
+
+/**
+ * How long the last published UMA (or INPC factor) may stand in for the next
+ * one, always with a visible warning. The INEGI publishes the UMA in January
+ * and it takes effect on February 1, so a copy of this library that has not
+ * been updated keeps working for one year, never silently.
+ */
+function outdatedLast<T extends { from: string; to: string }>(table: readonly T[], isoDate: string): T | undefined {
+  const last = table[table.length - 1];
+  if (!last || isoDate <= last.to) return undefined;
+  const limit = `${String(Number(last.to.slice(0, 4)) + 1)}${last.to.slice(4)}`;
+  return isoDate <= limit ? last : undefined;
+}
+
+/** The last UMA bundled, for a date up to one year after it expired. */
+export function lastUmaBefore(isoDate: string): UmaEntry | undefined {
+  return outdatedLast(UMA_VALUES, isoDate);
+}
+
+/** The last update of the pensión garantizada bundled, for a date up to one year after it expired. */
+export function lastGuaranteedPensionUpdateBefore(isoDate: string): GuaranteedPensionUpdate | undefined {
+  return outdatedLast(GUARANTEED_PENSION_UPDATES, isoDate);
+}
+
+/** Limit of the Fondo de Pensiones para el Bienestar, or the last one (`outdated`) for a year after it expired. */
+export function bienestarCapOn(isoDate: string): { entry: BienestarCapEntry; outdated: boolean } | undefined {
+  const inForce = findByDate(BIENESTAR_CAPS, isoDate);
+  if (inForce) return { entry: inForce, outdated: false };
+  const last = outdatedLast(BIENESTAR_CAPS, isoDate);
+  return last && { entry: last, outdated: true };
 }
 
 export function inpcOf(month: string): InpcEntry | undefined {

@@ -55,7 +55,9 @@ describe('UMA and minimum wage tables', () => {
     expect(minimumWageOn('2017-11-30')?.general).toBe('80.04');
     expect(minimumWageOn('2017-12-01')?.general).toBe('88.36');
     expect(minimumWageOn('2026-06-30')).toMatchObject({ general: '315.04', zlfn: '440.87' });
-    expect(minimumWageOn('2027-01-01')).toBeUndefined();
+    expect(minimumWageOn('2027-01-01')).toMatchObject({ general: '348.12', zlfn: '462.91' });
+    expect(minimumWageOn('2028-01-01')).toBeUndefined();
+    expect(umaOn('2027-02-01')).toBeUndefined();
   });
 
   it('bundles the INPC values of the guaranteed pension update', () => {

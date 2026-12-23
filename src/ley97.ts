@@ -1,5 +1,5 @@
 import { bandOf } from './bands.ts';
-import { PensionInputError, collector, int, item, num, oneOf, parseAmount, parseInteger, parsePositive, type Collector } from './common.ts';
+import { PensionInputError, assertFactor, collector, int, item, num, oneOf, parseAmount, parseInteger, parsePositive, type Collector } from './common.ts';
 import {
   CUOTA_SOCIAL,
   CUOTA_SOCIAL_2023_HIGH,
@@ -9,7 +9,8 @@ import {
   employerCvRate,
   weeksRequiredIn,
 } from './data/ley97.ts';
-import type { CivilDate } from './dates.ts';
+import { bienestarCapOn } from './data/indicators.ts';
+import { addDays, addMonthsClamped, formatISODate, toDayNumber, type CivilDate } from './dates.ts';
 import { LABELS, NOTICES, WORDS } from './messages.ts';
 import { formatPesos, money, moneyToRational } from './money.ts';
 import { Rational, q } from './rational.ts';
@@ -21,6 +22,10 @@ export interface Ley97Context {
   readonly retirementDate: CivilDate;
   readonly retirementAge: { readonly years: number; readonly months: number };
   readonly monthsToRetirement: number;
+  /** Months before `retirementDate` in which the birthday may fall: 1, or 12 without the months of the age. */
+  readonly birthdayMargin: 1 | 12;
+  /** Weeks recognized today. */
+  readonly currentWeeks: number;
   readonly weeksAtRetirement: number;
   /** Weeks contributed per year until retirement (0 to 52). */
   readonly weeksPerYear: Rational;
@@ -28,6 +33,7 @@ export interface Ley97Context {
   readonly minimumWage: { readonly general: Rational; readonly zlfn: Rational };
   /** INPC factor for the pensión garantizada table, or null when none is bundled or given. */
   readonly guaranteedPensionFactor: Rational | null;
+  readonly registeredBefore1997: boolean;
 }
 
 const R = (s: string | number): Rational => q(s);
@@ -82,7 +88,63 @@ export function guaranteedPensionRow(times: Rational): number {
   return row;
 }
 
+/**
+ * Weighted value for a period that may cross January 1: `of(year)` by the
+ * days of the period in each calendar year.
+ */
+function byCalendarYear(from: CivilDate, to: CivilDate, of: (year: number) => Rational): Rational {
+  const first = of(from.year);
+  const second = of(from.year + 1);
+  const newYear = toDayNumber({ year: from.year + 1, month: 1, day: 1 });
+  if (toDayNumber(to) <= newYear || first.eq(second)) return first;
+  const total = toDayNumber(to) - toDayNumber(from);
+  const before = newYear - toDayNumber(from);
+  return first.mul(Rational.of(before, total)).add(second.mul(Rational.of(total - before, total)));
+}
+
+/**
+ * Ley 97 estimate. The weeks required rise every January 1 and only the age is
+ * known, not the birthday: when it may fall in the year before and the result
+ * changes with it, a warning gives both.
+ */
 export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result {
+  const main = estimateLey97(ctx, input);
+  const year = ctx.retirementDate.year;
+  const earliest = addDays(addMonthsClamped(ctx.retirementDate, -ctx.birthdayMargin), 1);
+  const newYear: CivilDate = { year, month: 1, day: 1 };
+  if (toDayNumber(earliest) >= toDayNumber(newYear) || toDayNumber(ctx.asOf) >= toDayNumber(newYear) || weeksRequiredIn(year - 1) === weeksRequiredIn(year)) {
+    return main;
+  }
+  const retirementDate = addDays(newYear, -1);
+  const gap = R(toDayNumber(ctx.retirementDate) - toDayNumber(retirementDate)).div(DAYS);
+  const other = estimateLey97(
+    {
+      ...ctx,
+      retirementDate,
+      monthsToRetirement: Math.max(0, ctx.monthsToRetirement - Number(gap.mul(R(12)).floor())),
+      weeksAtRetirement: Math.max(ctx.currentWeeks, Number(R(ctx.weeksAtRetirement).sub(ctx.weeksPerYear.mul(gap)).floor())),
+    },
+    input,
+  );
+  const topped = (r: Ley97Result): boolean => r.items.some((i) => i.id === 'guaranteed-complement');
+  const sameTable = main.guaranteedPension?.amount.centavos === other.guaranteedPension?.amount.centavos;
+  if (main.requirements.met === other.requirements.met && (sameTable || !(topped(main) || topped(other)))) return main;
+  const W = WORDS[ctx.locale];
+  const outcome = (r: Ley97Result): string =>
+    r.monthlyPension ? `${r.monthlyPension.formatted} ${W.perMonth}` : `${W.noPension} ${r.lumpSum?.formatted ?? ''}`.trim();
+  const message = NOTICES[ctx.locale]['year-change']({
+    age: ctx.retirementAge.years,
+    year,
+    before: year - 1,
+    weeksBefore: int(other.requirements.weeksRequired),
+    weeksAfter: int(main.requirements.weeksRequired),
+    a: outcome(other),
+    b: outcome(main),
+  });
+  return { ...main, notices: [{ code: 'year-change', level: 'warning', message }, ...main.notices] };
+}
+
+function estimateLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result {
   const { locale } = ctx;
   const W = WORDS[locale];
   const L = LABELS[locale];
@@ -98,14 +160,22 @@ export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result 
   // ---------------------------------------------------------------- input
   const lifetime = parsePositive(input.lifetimeAverageDailySalary, 'ley97.lifetimeAverageDailySalary').round(2);
   let sbc = parseAmount(input.currentDailySalary, 'ley97.currentDailySalary', lifetime).round(2);
+  const lastYear = parseAmount(input.lastYearDailySalary, 'ley97.lastYearDailySalary', Rational.ZERO).round(2);
+  const employerHousing = input.employerHousing === true;
   const zone = oneOf(input.zone, ['general', 'zlfn'] as const, 'ley97.zone', 'general');
   const minimumWage = ctx.minimumWage[zone];
   const sbcCap = ctx.uma.mul(R(LEY97.sbcCapTimes)).round(2);
   if (sbc.gt(sbcCap)) {
-    c.notify('sbc-capped', 'warning', N['sbc-capped']({ cap: formatPesos(sbcCap) }));
+    c.notify('sbc-capped', 'warning', N['sbc-capped']({ asked: formatPesos(sbc), cap: formatPesos(sbcCap) }));
     sbc = sbcCap;
   }
-  if (sbc.lt(minimumWage)) sbc = minimumWage;
+  for (const asked of [lifetime, lastYear]) {
+    if (asked.gt(sbcCap)) c.notify('salary-over-25', 'warning', N['salary-over-25']({ asked: formatPesos(asked), cap: formatPesos(sbcCap) }));
+  }
+  if (sbc.lt(minimumWage)) {
+    c.notify('sbc-raised', 'warning', N['sbc-raised']({ asked: formatPesos(sbc), min: formatPesos(minimumWage) }));
+    sbc = minimumWage;
+  }
   const balance = input.balance ?? {};
   const rcv = parseAmount(balance.rcv, 'ley97.balance.rcv', Rational.ZERO);
   const housing = parseAmount(balance.housing, 'ley97.balance.housing', Rational.ZERO);
@@ -115,7 +185,8 @@ export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result 
   const realReturn = parseAmount(a.realReturnPercent, 'ley97.assumptions.realReturnPercent', R(DEFAULTS.realReturnPercent));
   const growth = parseAmount(a.salaryGrowthPercent, 'ley97.assumptions.salaryGrowthPercent', R(DEFAULTS.salaryGrowthPercent));
   const payoutRate = parseAmount(a.payoutRatePercent, 'ley97.assumptions.payoutRatePercent', R(DEFAULTS.payoutRatePercent));
-  const csFactor = parseAmount(a.cuotaSocialFactor, 'ley97.assumptions.cuotaSocialFactor', R(DEFAULTS.cuotaSocialFactor));
+  const csField = 'ley97.assumptions.cuotaSocialFactor';
+  const csFactor = assertFactor(parseAmount(a.cuotaSocialFactor, csField, R(DEFAULTS.cuotaSocialFactor)), csField);
   for (const [field, value] of [
     ['realReturnPercent', realReturn],
     ['salaryGrowthPercent', growth],
@@ -136,32 +207,41 @@ export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result 
   const projection: ProjectionYear[] = [];
   let bal = current;
   let contributed = Rational.ZERO;
+  let housingContributed = Rational.ZERO;
   let salary = sbc;
   let usedPre2023 = false;
   let socialTotal = Rational.ZERO;
   const periods = fullYears + (restMonths > 0 ? 1 : 0);
   for (let k = 0; k < periods; k++) {
-    const year = ctx.asOf.year + k;
-    const fraction = k < fullYears ? Rational.ONE : Rational.of(restMonths, 12);
+    const months = k < fullYears ? 12 : restMonths;
+    const from = addMonthsClamped(ctx.asOf, 12 * k);
+    const to = addMonthsClamped(ctx.asOf, 12 * k + months);
+    const year = from.year;
+    const fraction = Rational.of(months, 12);
     if (k > 0) salary = Rational.min(salary.mul(Rational.ONE.add(g)), sbcCap);
     if (year < 2023) usedPre2023 = true;
     const band = bandOf(salary, minimumWage, ctx.uma);
-    const cv = R(employerCvRate(year, band));
+    const cv = byCalendarYear(from, to, (y) => R(employerCvRate(y, band)));
     const days = DAYS.mul(fraction).mul(density);
     const rate = R(LEY97.retiroPercent).add(cv).add(R(LEY97.workerCvPercent)).div(HUNDRED);
     const mandatory = salary.mul(days).mul(rate);
-    const social = cuotaSocialPerDay(year, salary, minimumWage, ctx.uma).mul(days).mul(csFactor);
+    const socialPerDay = byCalendarYear(from, to, (y) => cuotaSocialPerDay(y, salary, minimumWage, ctx.uma));
+    const social = socialPerDay.mul(days).mul(csFactor);
+    const housing5 = employerHousing ? salary.mul(days).mul(R(LEY97.housingEmployerPercent)).div(HUNDRED) : Rational.ZERO;
     socialTotal = socialTotal.add(social);
     const vol = voluntaryMonthly.mul(R(12)).mul(fraction);
     const contribution = mandatory.add(social).add(vol);
-    bal = bal.mul(Rational.ONE.add(r.mul(fraction))).add(contribution);
+    bal = bal.mul(Rational.ONE.add(r.mul(fraction))).add(contribution).add(housing5);
+    housingContributed = housingContributed.add(housing5);
     contributed = contributed.add(contribution);
     projection.push({
       year,
+      from: formatISODate(from),
+      to: formatISODate(to),
       fraction: num(fraction),
       dailySalary: money(salary),
       employerCvPercent: cv.toFixed(3),
-      contributions: money(contribution),
+      contributions: money(contribution.add(housing5)),
       balanceEnd: money(bal),
     });
   }
@@ -191,13 +271,26 @@ export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result 
     legalBasis: ['LSS 1997 art. 168', 'Decreto DOF 16-12-2020, transitorios Segundo y Tercero'],
     estimate: true,
   });
+  const housingItem = employerHousing
+    ? add({
+        id: 'housing-contributions',
+        label: L['housing-contributions'],
+        kind: 'add',
+        section: 'balance',
+        value: housingContributed,
+        formula: first ? `SBC ${formatPesos(moneyToRational(first.dailySalary))} × 5%, ${num(R(ctx.monthsToRetirement).div(R(12)))} ${W.years}` : W.noContributions,
+        legalBasis: ['Ley del INFONAVIT art. 29 fr. II', 'Ley del INFONAVIT art. 40'],
+        estimate: true,
+      })
+    : null;
+  const housingAdded = housingItem ? moneyToRational(housingItem.amount) : Rational.ZERO;
   const projectedRounded = moneyToRational(money(bal));
   const returnsItem = add({
     id: 'returns',
     label: L['returns'],
     kind: 'add',
     section: 'balance',
-    value: projectedRounded.sub(moneyToRational(currentItem.amount)).sub(moneyToRational(contribItem.amount)),
+    value: projectedRounded.sub(moneyToRational(currentItem.amount)).sub(moneyToRational(contribItem.amount)).sub(housingAdded),
     formula: `${num(realReturn)}% ${W.realPerYear}`,
     legalBasis: ['LSS 1997 art. 159 fr. I'],
     estimate: true,
@@ -208,7 +301,7 @@ export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result 
     kind: 'subtotal',
     section: 'balance',
     value: projectedRounded,
-    formula: `${formatPesos(moneyToRational(currentItem.amount))} + ${formatPesos(moneyToRational(contribItem.amount))} + ${formatPesos(moneyToRational(returnsItem.amount))}`,
+    formula: `${formatPesos(moneyToRational(currentItem.amount))} + ${formatPesos(moneyToRational(contribItem.amount))}${housingItem ? ` + ${formatPesos(housingAdded)}` : ''} + ${formatPesos(moneyToRational(returnsItem.amount))}`,
     legalBasis: ['LSS 1997 art. 159 fr. I'],
     estimate: ctx.monthsToRetirement > 0,
   });
@@ -222,6 +315,7 @@ export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result 
   const ageOk = age >= LEY97.cesantiaAge;
   const weeksOk = weeks >= weeksRequired;
   const kind = ageOk && weeksOk ? (age >= LEY97.vejezAge ? 'vejez' : 'cesantia') : null;
+  if (kind === 'cesantia') c.notify('cesantia-unemployed', 'info', N['cesantia-unemployed']({ basis: W.unemployed97 }));
   c.notify('weeks-required', 'info', N['weeks-required']({ year, weeks: int(weeksRequired) }));
 
   const assumptions: Ley97Result['assumptions'] = {
@@ -235,6 +329,7 @@ export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result 
     current: currentItem.amount,
     projected: projectedItem.amount,
     contributions: contribItem.amount,
+    housingContributions: money(housingAdded),
     returns: returnsItem.amount,
   };
 
@@ -265,6 +360,7 @@ export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result 
 
   let monthlyPension: Ley97Result['monthlyPension'] = null;
   let lumpSum: Ley97Result['lumpSum'] = null;
+  let bienestar: Ley97Result['bienestarComplement'] = null;
   if (kind !== null && guaranteed) {
     const rp = add({
       id: 'programmed-withdrawal',
@@ -310,6 +406,50 @@ export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result 
       legalBasis: ['LSS 1997 art. 170', 'Decreto DOF 16-12-2020, transitorio Cuarto'],
     });
     monthlyPension = totalItem.amount;
+
+    // Fondo de Pensiones para el Bienestar: apart from the pension, never added to it.
+    const asOfISO = formatISODate(ctx.asOf);
+    const capInfo = bienestarCapOn(asOfISO);
+    if (ctx.registeredBefore1997) {
+      c.notify('fpb-before-1997', 'info', N['fpb-before-1997']({}));
+    } else if (!capInfo) {
+      c.notify('fpb-no-cap', 'warning', N['fpb-no-cap']({ date: asOfISO }));
+    } else {
+      const assumedSalary = lastYear.isZero();
+      const recent = assumedSalary ? sbc : lastYear;
+      const cap = R(capInfo.entry.monthly);
+      const salaryMonthly = recent.mul(R('30.4')).round(2);
+      const reference = Rational.min(salaryMonthly, cap);
+      const gap = reference.sub(total);
+      const capYear = Number(capInfo.entry.from.slice(0, 4));
+      const params = { upto: formatPesos(gap), reference: formatPesos(reference), pension: formatPesos(total), salary: formatPesos(recent), cap: formatPesos(cap), year: capYear };
+      if (!gap.gt(Rational.ZERO)) {
+        c.notify('fpb-none', 'info', N['fpb-none'](params));
+      } else if (kind === 'cesantia') {
+        c.notify('fpb-age', 'info', N['fpb-age'](params));
+      } else {
+        bienestar = {
+          upTo: money(gap),
+          reference: money(reference),
+          cap: money(cap),
+          capYear,
+          recentDailySalary: money(recent),
+          assumedSalary,
+        };
+        add({
+          id: 'fpb-complement',
+          label: L['fpb-complement'],
+          kind: 'info',
+          section: 'reference',
+          value: gap,
+          formula: `${W.min}(${formatPesos(recent)} × 30.4 = ${formatPesos(salaryMonthly)}, ${formatPesos(cap)} [${capYear}]) - ${formatPesos(total)}`,
+          legalBasis: ['Decreto DOF 30-04-2024, transitorio Segundo, inciso c)', 'IMSS, Fondo de Pensiones para el Bienestar'],
+          estimate: true,
+        });
+        c.notify('fpb', 'warning', N['fpb']({ ...params, assumed: assumedSalary ? 1 : 0 }));
+        if (capInfo.outdated) c.notify('fpb-cap-outdated', 'warning', N['fpb-cap-outdated'](params));
+      }
+    }
     c.notify('renta-vitalicia', 'info', N['renta-vitalicia']({}));
   } else if (ageOk) {
     const lump = add({
@@ -333,6 +473,10 @@ export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result 
   }
 
   if (!housing.isZero()) c.notify('housing', 'info', N['housing']({}));
+  if (contributed.sub(voluntaryMonthly.mul(R(ctx.monthsToRetirement))).gt(Rational.ZERO)) {
+    const code = employerHousing ? 'housing-projected' : 'housing-not-projected';
+    c.notify(code, 'warning', N[code]({}));
+  }
   if (ctx.monthsToRetirement > 0 || !voluntaryMonthly.isZero()) {
     c.notify('projection', 'warning', N['projection']({ r: num(realReturn), g: num(growth), years: payoutYears, rp: num(payoutRate) }));
   }
@@ -352,6 +496,7 @@ export function computeLey97(ctx: Ley97Context, input: Ley97Input): Ley97Result 
     programmedWithdrawal: money(programmed),
     guaranteedPension: guaranteed,
     lumpSum,
+    bienestarComplement: bienestar,
     assumptions,
   };
 }

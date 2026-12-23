@@ -1,6 +1,7 @@
 /**
  * Legal texts and judicial decisions the rules were written and tested
- * against. All links were consulted on 2026-11-17.
+ * against. All links were consulted on 2026-11-17; the ones of October 2026
+ * and later, on 2026-12-23.
  */
 
 export interface LawSource {
@@ -85,8 +86,26 @@ export const LAW_SOURCES: readonly LawSource[] = [
     url: 'https://www.imss.gob.mx/sites/all/statics/pdf/procedimientos/9220-003-330.pdf',
   },
   {
+    id: 'm40-2026',
+    title: 'IMSS, H. Consejo Técnico, acuerdo ACDO.AS2.HCT.101026/302.P.DG: medida temporal para la continuación voluntaria (Modalidad 40)',
+    date: '2026-10-21',
+    url: 'https://sidof.segob.gob.mx/notas/5801708',
+  },
+  {
+    id: 'fpb-2024',
+    title: 'Decreto que crea el Fondo de Pensiones para el Bienestar, transitorio Segundo, inciso c) (reproducido en la LFPRH)',
+    date: '2024-04-30',
+    url: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPRH.pdf',
+  },
+  {
+    id: 'imss-fpb',
+    title: 'IMSS, Fondo de Pensiones para el Bienestar: requisitos, cálculo y límite superior (página consultada)',
+    date: '2026-12-23',
+    url: 'https://www.imss.gob.mx/pensiones/fondo-pensiones-bienestar',
+  },
+  {
     id: 'linfonavit',
-    title: 'Ley del INFONAVIT (última reforma DOF 21-02-2025), art. 40',
+    title: 'Ley del INFONAVIT (última reforma DOF 21-02-2025), arts. 29 fr. II y 40',
     date: '2025-02-21',
     url: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LIFNVT.pdf',
   },

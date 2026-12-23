@@ -1,7 +1,7 @@
 {
   "name": "pension-imss",
   "version": "1.0.0",
-  "description": "Exact, tested estimator of an IMSS old-age and cesantía pension under Mexico's Ley del Seguro Social of 1973 and the current law (1997, with the 2020 reform). Every step cites its legal basis.",
+  "description": "Tested estimator of an IMSS old-age and cesantía pension under Mexico's Ley del Seguro Social of 1973 and the current law (1997, with the 2020 reform). Every step cites its legal basis.",
   "keywords": [
     "mexico",
     "imss",

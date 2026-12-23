@@ -38,7 +38,7 @@
 
     <main>
       <section class="hero">
-        <p class="kicker" data-i18n="hero.kicker">Ley del Seguro Social 1973 y 1997 · UMA y salario mínimo 2026</p>
+        <p class="kicker" data-i18n="hero.kicker">Ley del Seguro Social 1973 y 1997 · UMA 2026, salario mínimo 2026 y 2027</p>
         <h1>
           <span data-i18n="hero.title.a">¿Cuánto me tocará</span>
           <em data-i18n="hero.title.b">de pensión?</em>
@@ -47,19 +47,6 @@
           Estima tu pensión de vejez o de cesantía en edad avanzada del IMSS con la Ley 73 y con la Ley 97, con la fórmula
           y el artículo de cada paso. Los puntos que los tribunales discuten son opciones. Todo se calcula en tu navegador.
         </p>
-      </section>
-
-      <section class="revision" aria-labelledby="revision-title">
-        <div class="revision-caja">
-          <h2 id="revision-title" data-i18n="review.title">En revisión: no tomes decisiones con este resultado</h2>
-          <p data-i18n="review.lead">Una auditoría del 23 de diciembre de 2026 encontró reglas que faltan. Mientras las corregimos, confirma cualquier cifra con el IMSS.</p>
-          <ul>
-            <li data-i18n="review.m40">Modalidad 40: no decidas pagar cuotas con esta cifra. Falta el límite que el IMSS fijó en octubre de 2026 para inscripciones nuevas: hasta el último salario más una UMA. También puede contar dos veces las mismas semanas.</li>
-            <li data-i18n="review.fpb">Ley 97 desde los 65 años: no incluye el complemento del Fondo de Pensiones para el Bienestar, que puede aumentar la pensión.</li>
-            <li data-i18n="review.y2027">Retiros en 2027: faltan el salario mínimo nuevo y el requisito de 900 semanas de la Ley 97.</li>
-            <li data-i18n="review.daily">El salario se captura por día, no por mes.</li>
-          </ul>
-        </div>
       </section>
 
       <div class="layout">
@@ -89,7 +76,7 @@
                 <input type="text" inputmode="numeric" id="retireMonths" name="retireMonths" placeholder="0" />
               </label>
             </div>
-            <p class="hint" id="retire-hint" data-i18n="form.retire.hint">Cesantía desde los 60, vejez a los 65.</p>
+            <p class="hint" id="retire-hint" data-i18n="form.retire.hint">Cesantía desde los 60, vejez a los 65. Con los meses de tu edad, las fechas son más precisas.</p>
             <p class="error" id="error-you" role="alert" hidden></p>
             <label class="check">
               <input type="checkbox" id="before97" name="before97" aria-describedby="before97-hint" />
@@ -159,6 +146,21 @@
               <summary data-i18n="form.m40">Modalidad 40 y conservación de derechos</summary>
               <div class="grid-2">
                 <label class="field">
+                  <span data-i18n="form.m40Enrollment">¿Cuándo te inscribiste en Modalidad 40?</span>
+                  <select id="m40Enrollment" name="m40Enrollment" aria-describedby="m40-hint">
+                    <option value="new" data-i18n="m40.new">Me inscribo ahora o desde el 22-oct-2026</option>
+                    <option value="before-2026-10-22" data-i18n="m40.before">Antes del 22-oct-2026 y sigo en ese periodo</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span data-i18n="form.m40Last">Último salario diario al darte de baja</span>
+                  <span class="money-input">
+                    <span aria-hidden="true">$</span>
+                    <input type="text" inputmode="decimal" id="m40Last" name="m40Last" aria-describedby="m40Last-hint" />
+                  </span>
+                  <small class="hint" id="m40Last-hint" data-i18n="form.m40Last.hint">Necesario si la inscripción es nueva: fija el máximo.</small>
+                </label>
+                <label class="field">
                   <span data-i18n="form.m40Weeks">Semanas que pagarás en Modalidad 40</span>
                   <input type="text" inputmode="numeric" id="m40Weeks" name="m40Weeks" aria-describedby="m40-hint" />
                 </label>
@@ -171,13 +173,14 @@
                 </label>
               </div>
               <p class="hint" id="m40-hint" data-i18n="form.m40.hint">
-                Continuación voluntaria (LSS 1997 art. 218), hasta 25 UMA. Se suman al final de tu historial.
+                Continuación voluntaria (LSS 1997 art. 218). Si te inscribes desde el 22 de octubre de 2026, el máximo es tu último salario más una UMA; antes, 25 UMA. Estas semanas sustituyen a las ordinarias del mismo periodo: captura sólo las que faltan por pagar.
               </p>
+              <p class="error" id="error-m40" role="alert" hidden></p>
               <label class="field">
                 <span data-i18n="form.baja">Fecha de tu última baja</span>
                 <input type="date" id="baja" name="baja" min="1950-01-01" max="2100-12-31" aria-describedby="baja-hint" />
                 <small class="hint" id="baja-hint" data-i18n="form.baja.hint">
-                  Si ya no cotizas: revisa si conservas derechos al cumplir la edad (art. 182).
+                  Captúrala si ya no cotizas: sin ella no se revisa si conservas derechos al cumplir la edad (art. 182).
                 </small>
               </label>
             </details>
@@ -204,6 +207,16 @@
                 </span>
                 <small class="hint" id="sbc-hint" data-i18n="form.sbc.hint">
                   Para proyectar tus aportaciones. Si lo dejas vacío se usa el promedio anterior.
+                </small>
+              </label>
+              <label class="field">
+                <span data-i18n="form.lastYear">Salario promedio diario de tus últimas 52 semanas</span>
+                <span class="money-input">
+                  <span aria-hidden="true">$</span>
+                  <input type="text" inputmode="decimal" id="lastYear" name="lastYear" aria-describedby="lastYear-hint" />
+                </span>
+                <small class="hint" id="lastYear-hint" data-i18n="form.lastYear.hint">
+                  Sin Modalidad 40. Para el complemento del Fondo de Pensiones para el Bienestar; vacío usa el salario actual.
                 </small>
               </label>
               <label class="field">
@@ -239,6 +252,14 @@
                 </span>
               </label>
             </div>
+            <label class="check">
+              <input type="checkbox" id="employerHousing" name="employerHousing" aria-describedby="employerHousing-hint" />
+              <span data-i18n="form.employerHousing">Sumar la aportación patronal del 5% a vivienda, si no la usas en un crédito</span>
+            </label>
+            <p class="hint" id="employerHousing-hint" data-i18n="form.employerHousing.hint">
+              La paga tu patrón sobre tu salario base (Ley del INFONAVIT art. 29 fr. II). Sólo financia tu pensión si nunca la usas en un
+              crédito de vivienda (art. 40).
+            </p>
             <p class="error" id="error-ley97" role="alert" hidden></p>
             <div class="segmented" role="radiogroup" aria-labelledby="zone-label">
               <span class="seg-label" id="zone-label" data-i18n="form.zone">Zona del salario mínimo</span>
@@ -252,7 +273,7 @@
               </p>
               <div class="grid-2">
                 <label class="field">
-                  <span data-i18n="form.realReturn">Rendimiento real anual (%)</span>
+                  <span data-i18n="form.realReturn">Rendimiento real anual, neto de comisiones (%)</span>
                   <input type="text" inputmode="decimal" id="realReturn" name="realReturn" />
                 </label>
                 <label class="field">
@@ -271,7 +292,7 @@
                 <label class="field">
                   <span data-i18n="form.csFactor">Factor de actualización de la cuota social</span>
                   <input type="text" inputmode="decimal" id="csFactor" name="csFactor" aria-describedby="cs-hint" />
-                  <small class="hint" id="cs-hint" data-i18n="form.csFactor.hint">1 usa los montos impresos en 2020 (conservador).</small>
+                  <small class="hint" id="cs-hint" data-i18n="form.csFactor.hint">1 usa los montos impresos en 2020 (conservador). De 1 a 3, con punto decimal.</small>
                 </label>
               </div>
             </details>
@@ -284,11 +305,13 @@
             </p>
             <div class="stack">
               <label class="field">
-                <span data-i18n="form.unit">Unidad para el grupo y el tope (Ley 73)</span>
-                <select id="unit" name="unit">
-                  <option value="uma" data-i18n="unit.uma">UMA (SCJN, por omisión)</option>
-                  <option value="minimum-wage" data-i18n="unit.mw">Salario mínimo (texto de la ley)</option>
+                <span data-i18n="form.unit">Unidad del tope (art. 33) y del grupo de salario (art. 167)</span>
+                <select id="unit" name="unit" aria-describedby="unit-hint">
+                  <option value="uma" data-i18n="unit.uma">UMA en ambos (por omisión)</option>
+                  <option value="group-minimum-wage" data-i18n="unit.group">Tope en UMA, grupo en salarios mínimos</option>
+                  <option value="minimum-wage" data-i18n="unit.mw">Salario mínimo en ambos (texto de la ley)</option>
                 </select>
+                <small class="hint" id="unit-hint" data-i18n="form.unit.hint">La Segunda Sala de la SCJN resolvió que el tope se mide en UMA (amparo directo 1/2023). Esa sentencia no menciona el grupo: usar ahí la UMA es una interpretación de esta herramienta [SUPUESTO]. El resultado muestra los importes.</small>
               </label>
               <label class="field">
                 <span data-i18n="form.cap">Tope del salario promedio (Ley 73)</span>
@@ -306,12 +329,12 @@
               </label>
               <label class="check">
                 <input type="checkbox" id="eleven" name="eleven" />
-                <span data-i18n="form.eleven">Aplicar el 11% también sobre la pensión mínima (práctica del IMSS)</span>
+                <span data-i18n="form.eleven">Aplicar el 11% también sobre la pensión mínima (criterio por validar)</span>
               </label>
               <label class="field">
                 <span data-i18n="form.asOf">Fecha del cálculo</span>
                 <input type="date" id="asOf" name="asOf" min="2016-01-28" max="2100-12-31" aria-describedby="asOf-hint" />
-                <small class="hint" id="asOf-hint"><span data-i18n="form.asOf.hint">Se usan la UMA y el salario mínimo vigentes ese día. Valores oficiales cargados hasta</span> <span id="last-date"></span>.</small>
+                <small class="hint" id="asOf-hint"><span data-i18n="form.asOf.hint">Se usan la UMA y el salario mínimo vigentes ese día. Después de la última fecha con valores oficiales el resultado lleva un aviso. Esa fecha es</span> <span id="last-date"></span>.</small>
               </label>
               <div class="grid-2">
                 <label class="field">
@@ -319,7 +342,7 @@
                   <input type="text" inputmode="decimal" id="uma" name="uma" />
                 </label>
                 <label class="field">
-                  <span data-i18n="form.mw">Salario mínimo diario (manual)</span>
+                  <span data-i18n="form.mw">Salario mínimo general diario (manual)</span>
                   <input type="text" inputmode="decimal" id="mw" name="mw" />
                 </label>
                 <label class="field">
@@ -353,7 +376,7 @@
             <a href="https://pivotek.mx" rel="noopener">Benjamín Esponda García</a>
           </p>
           <p class="muted" data-i18n="footer.role">Abogado mexicano que construye herramientas legales con IA.</p>
-          <p class="muted"><span data-i18n="footer.license">Código abierto bajo licencia MIT.</span> <span data-i18n="footer.privacy">Sin cookies, sin analítica, sin servidor.</span></p>
+          <p class="muted"><span data-i18n="footer.license">Código abierto bajo licencia MIT.</span> <span data-i18n="footer.privacy">Sin cookies ni analítica. Tus datos quedan en la dirección de la página después de #, parte que el navegador no envía; quien reciba la liga sí los ve.</span></p>
           <p class="muted"><span data-i18n="footer.cc">¿Eres abogado? Con Criterio trae esto y más para tu práctica:</span> <a href="https://concriterio.mx" rel="noopener">concriterio.mx</a></p>
         </div>
       </div>

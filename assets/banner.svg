@@ -54,7 +54,7 @@
   <text class="serif lime" x="88" y="250" font-size="52">de pensión?</text>
   <text class="mono paper" x="88" y="298" font-size="19" font-weight="500">Ley 73 y Ley 97, con fundamento.</text>
 
-  <text class="mono muted" x="88" y="344" font-size="14" letter-spacing="1.2">IMSS · LEY DEL SEGURO SOCIAL · EXACT TO THE CENTAVO</text>
+  <text class="mono muted" x="88" y="344" font-size="14" letter-spacing="1.2">IMSS · LEY DEL SEGURO SOCIAL · EVERY LINE CITES ITS ARTICLE</text>
 
   <!-- Right: comparison card -->
   <g transform="translate(724 52)">

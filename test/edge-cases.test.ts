@@ -97,7 +97,7 @@ describe('input validation', () => {
 
   it('requires overrides outside the bundled tables', () => {
     expect(fieldOf(() => calculatePension({ ...base73, asOf: '2015-06-01' }))).toBe('indicators.umaDaily');
-    expect(fieldOf(() => calculatePension({ ...base73, asOf: '2027-01-15' }))).toBe('indicators.minimumWageDaily');
+    expect(fieldOf(() => calculatePension({ ...base73, asOf: '2028-01-15' }))).toBe('indicators.minimumWageDaily');
     const r = calculatePension({ ...base73, asOf: '2027-06-01', indicators: { umaDaily: '121.00', minimumWageDaily: '350.00' } });
     expect(r.indicators.uma).toMatchObject({ overridden: true, source: null });
     expect(codes(r.notices)).toEqual(expect.arrayContaining(['uma-override', 'minimum-wage-override']));
@@ -167,16 +167,17 @@ describe('Ley 73 eligibility and options', () => {
     const r = calculatePension({ ...base73, options: { ley73: { unit: 'minimum-wage' } } });
     expect(codes(r.ley73?.notices)).toContain('unit-minimum-wage');
     expect(r.ley73?.items.find((i) => i.id === 'basic')?.criteria).toEqual([
-      '2a./J. 85/2010',
-      '2a./J. 164/2019 (10a.) (reg. 2021504)',
-      '2a./J. 14/2021 (11a.) (reg. 2023912)',
+      'Tope del art. 33: 2a./J. 85/2010 (reg. 164218) (citado en el AD 1/2023)',
+      'Tope del art. 33: 2a./J. 164/2019 (10a.) (reg. 2021504) (citado en el AD 1/2023)',
+      'Tope del art. 33: 2a./J. 14/2021 (11a.) (reg. 2023912) (citado en el AD 1/2023)',
     ]);
   });
 
   it('caps the Modalidad 40 salary at 25 UMA and ignores zero weeks', () => {
     const r = calculatePension({
       ...base73,
-      ley73: { averageDailySalary: 900, modalidad40: { weeks: 52, dailySalary: 5000 } },
+      currentAge: { years: 62 }, // 52 weeks until retirement at 63
+      ley73: { averageDailySalary: 900, modalidad40: { weeks: 52, dailySalary: 5000, enrollment: 'before-2026-10-22' } },
     });
     expect(r.ley73?.modalidad40?.dailySalary.amount).toBe('2932.75');
     expect(codes(r.ley73?.notices)).toContain('m40-salary-capped');
@@ -184,14 +185,16 @@ describe('Ley 73 eligibility and options', () => {
     expect(none.ley73?.modalidad40).toBeNull();
   });
 
-  it('skips the conservation check while contributing', () => {
+  it('checks the reentry of art. 183 while contributing', () => {
+    // Baja 2020-01-01, 1,200 weeks: rights until 2025-10-01. Reentry on 2026-11-17, more than six years
+    // later: 52 new weeks, and 260 are projected.
     const r = calculatePension({
       ...base73,
       currentAge: { years: 58 },
       ley73: { averageDailySalary: 900, lastContributionDate: '2020-01-01' },
     });
     expect(r.ley73?.conservation?.coversRetirement).toBe(true);
-    expect(codes(r.ley73?.notices).some((c) => c.startsWith('conservation'))).toBe(false);
+    expect(codes(r.ley73?.notices).filter((c) => c.startsWith('conservation'))).toEqual(['conservation-reentry-ok']);
   });
 });
 
@@ -312,7 +315,8 @@ describe('Ley 97 cases', () => {
   it('flags contribution years before 2023', () => {
     const r = calculatePension({ ...base97, asOf: '2022-03-01', currentAge: { years: 63 } });
     expect(codes(r.ley97?.notices)).toContain('pre-2023');
-    expect(r.ley97?.projection[0]?.employerCvPercent).toBe('3.150');
+    // 306 days of 2022 at 3.150% and 59 of 2023 at 4.241% (400 / 96.22 = 4.16 UMA).
+    expect(r.ley97?.projection[0]?.employerCvPercent).toBe('3.326');
   });
 
   it('shows the printed guaranteed pension when no INPC factor is bundled, or uses an override', () => {
@@ -322,7 +326,7 @@ describe('Ley 97 cases', () => {
     expect(r.ley97?.guaranteedPension?.factor).toBe('1.000000');
     expect(codes(r.ley97?.notices)).toContain('pg-not-updated');
     const o = calculatePension({ ...at2025, indicators: { guaranteedPensionFactor: '1.30' } });
-    expect(o.indicators.guaranteedPensionFactor).toEqual({ value: '1.300000', overridden: true });
+    expect(o.indicators.guaranteedPensionFactor).toEqual({ value: '1.300000', overridden: true, outdated: false });
     expect(codes(o.notices)).toContain('pg-override');
   });
 
