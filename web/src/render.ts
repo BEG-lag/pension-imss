@@ -240,6 +240,19 @@ function printSummary(r: PensionResult, s: FormState, locale: Locale, url: strin
   );
 }
 
+/** What the marks mean and where to report an error. */
+const ISSUES_URL = 'https://github.com/BEG-lag/pension-imss/issues/new';
+
+function reviewLine(locale: Locale): HTMLElement {
+  return h(
+    'p',
+    { class: 'review-line' },
+    t(locale, 'review.body'),
+    h('a', { href: ISSUES_URL, target: '_blank', rel: 'noopener noreferrer' }, t(locale, 'review.link')),
+    t(locale, 'review.tail'),
+  );
+}
+
 export function renderResult(r: PensionResult, s: FormState, locale: Locale, url: string): DocumentFragment {
   const frag = document.createDocumentFragment();
   const regimes = [r.ley73, r.ley97].filter((x): x is NonNullable<typeof x> => x !== null);
@@ -273,7 +286,7 @@ export function renderResult(r: PensionResult, s: FormState, locale: Locale, url
       h('button', { type: 'button', class: 'btn primary', 'data-action': 'copy' }, t(locale, 'actions.copy')),
       h('button', { type: 'button', class: 'btn', 'data-action': 'print' }, t(locale, 'actions.print')),
     ),
-    h('aside', { class: 'disclaimer' }, h('strong', {}, `${t(locale, 'disclaimer.title')}. `), t(locale, 'disclaimer.body')),
+    h('aside', { class: 'disclaimer' }, h('strong', {}, `${t(locale, 'disclaimer.title')}. `), t(locale, 'disclaimer.body'), reviewLine(locale)),
   ];
   for (const part of parts) if (part) frag.append(part);
   return frag;
