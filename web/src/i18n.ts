@@ -1,10 +1,16 @@
 import type { Locale } from '../../src/index.ts';
 
 const es = {
-  'meta.title': '¿Cuánto me tocará de pensión? Ley 73 y Ley 97 del IMSS · pension-imss',
+  'meta.title': '¿Cuánto me tocará de pensión? Ley 73 y Ley 97 del IMSS · Con Criterio',
   'meta.description':
     'Estima tu pensión de vejez o cesantía del IMSS con la Ley 73 y la Ley 97 (reforma 2020), con el artículo que fundamenta cada paso. Gratis, sin registro y sin enviar tus datos.',
   'nav.skip': 'Saltar al resultado',
+  'menu.label': 'Con Criterio',
+  'menu.tools': 'Herramientas',
+  'menu.guides': 'Guías',
+  'menu.about': 'Acerca',
+  'footer.portfolio': 'Su portafolio:',
+  'footer.notice': 'Aviso de privacidad',
   'nav.source': 'Código',
   'lang.switch': 'English',
   'lang.label': 'Cambiar idioma',
@@ -172,7 +178,7 @@ const es = {
   'footer.license': 'Código abierto bajo licencia MIT.',
   'footer.privacy':
     'Sin cookies ni analítica. Tus datos quedan en la dirección de la página después de #, parte que el navegador no envía; quien reciba la liga sí los ve.',
-  'footer.cc': '¿Eres abogado? Con Criterio trae esto y más para tu práctica:',
+  'footer.cc': 'Con Criterio no es una fuente oficial: cada dato dice de dónde sale. Es el nombre comercial de Benjamín Esponda García.',
   'footer.verified': 'Valores oficiales verificados el',
   'error.generic': 'Revisa los datos capturados.',
   'error.number': 'No se pudo leer. Usa punto para los decimales y coma sólo para los miles en pesos y semanas, por ejemplo 1,350 u 850.50. Los porcentajes y factores van sin coma (1.35); las edades y semanas, sin decimales.',
@@ -198,10 +204,16 @@ const es = {
 export type UiKey = keyof typeof es;
 
 const en: Record<UiKey, string> = {
-  'meta.title': 'How much will my IMSS pension be? Ley 73 and Ley 97 · pension-imss',
+  'meta.title': 'How much will my IMSS pension be? Ley 73 and Ley 97 · Con Criterio',
   'meta.description':
     'Estimate your IMSS old-age or cesantía pension under Ley 73 and Ley 97 (2020 reform), with the article behind every step. Free, no sign-up, nothing leaves your browser.',
   'nav.skip': 'Skip to result',
+  'menu.label': 'Con Criterio',
+  'menu.tools': 'Tools',
+  'menu.guides': 'Guides',
+  'menu.about': 'About',
+  'footer.portfolio': 'Portfolio:',
+  'footer.notice': 'Privacy notice (in Spanish)',
   'nav.source': 'Source',
   'lang.switch': 'Español',
   'lang.label': 'Change language',
@@ -366,7 +378,7 @@ const en: Record<UiKey, string> = {
   'footer.license': 'Open source under the MIT license.',
   'footer.privacy':
     'No cookies or analytics. Your data stays in the page address after #, a part the browser does not send; whoever gets the link does see it.',
-  'footer.cc': 'Are you a lawyer? Con Criterio brings this and more to your practice:',
+  'footer.cc': 'Con Criterio is not an official source: every figure says where it comes from. It is the trade name of Benjamín Esponda García.',
   'footer.verified': 'Official values verified on',
   'error.generic': 'Check the data you entered.',
   'error.number': 'Could not be read. Use a point for decimals and a comma only for thousands in pesos and weeks, for example 1,350 or 850.50. Percentages and factors take no comma (1.35); ages and weeks take no decimals.',
